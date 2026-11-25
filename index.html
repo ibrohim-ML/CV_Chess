@@ -120,11 +120,45 @@
       backdrop-filter: blur(2px);
     }
 
+    .panel-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0 0 10px 0;
+    }
+
     .status-line {
       min-height: 24px;
       font-weight: 600;
       font-size: 15px;
-      margin: 0 0 10px 0;
+      margin: 0;
+    }
+
+    .secondary-btn {
+      flex: none;
+      border: 1px solid #d0d7de;
+      border-radius: 8px;
+      background: #f6f8fa;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover {
+      background: #eaeef2;
+    }
+
+    .square.promo-option {
+      background: #fffdf7;
+      box-shadow: inset 0 0 0 3px rgba(10, 124, 255, 0.85);
+      z-index: 3;
+    }
+
+    .square.promo-option.hovered {
+      background: #dcebff;
     }
 
     .board-frame {
@@ -386,7 +420,10 @@
   <main id="gameScreen" class="app hidden">
     <div class="layout">
       <section class="board-panel">
-        <p id="statusLine" class="status-line">Kamera: O‘CHIQLI | Qo‘l: aniqlanmadi | Chimchish: YO‘Q</p>
+        <div class="panel-header">
+          <p id="statusLine" class="status-line">Kamera: O‘CHIQ | Qo‘l: aniqlanmadi | Chimchish: YO‘Q</p>
+          <button id="newGameBtn" class="secondary-btn" type="button">Yangi o‘yin</button>
+        </div>
         <div class="board-frame">
           <div class="board-wrap" id="boardWrap">
             <div id="board" aria-label="Shaxmat taxtasi"></div>
@@ -413,9 +450,10 @@
     <canvas id="handCanvas" width="640" height="480"></canvas>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+  <!-- Versiyalar qat'iy belgilangan: yangi reliz chiqsa ham ilova buzilmaydi. -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1675466124/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
 
   <script>
     (() => {
@@ -424,6 +462,10 @@
         wK: "♔", wQ: "♕", wR: "♖", wB: "♗", wN: "♘", wP: "♙",
         bK: "♚", bQ: "♛", bR: "♜", bB: "♝", bN: "♞", bP: "♟"
       };
+
+      const PROMOTION_TYPES = ["Q", "R", "B", "N"];
+      // Yuqoridagi <script> tegidagi hands versiyasi bilan bir xil bo'lishi shart.
+      const HANDS_VERSION = "0.4.1675469240";
 
       const PINCH_ON = 0.035;
       const PINCH_OFF = 0.050;
@@ -449,6 +491,7 @@
       const cursorEl = document.getElementById("cursor");
       const dragPieceEl = document.getElementById("dragPiece");
       const gameOverBannerEl = document.getElementById("gameOverBanner");
+      const newGameBtn = document.getElementById("newGameBtn");
 
       const statusLine = document.getElementById("statusLine");
       const turnText = document.getElementById("turnText");
@@ -465,7 +508,11 @@
       const state = {
         board: createInitialBoard(),
         turn: "w",
+        castling: createInitialCastling(),
+        enPassant: null,
+        promotion: null,
         cameraOn: false,
+        trackingError: "",
         hoveredSquare: null,
         validTargets: [],
         checkSquares: [],
@@ -487,7 +534,6 @@
           pinch: false,
           prevPinch: false,
           handDetected: false,
-          rawHandDetected: false,
           lastSeenTs: 0
         }
       };
@@ -571,16 +617,17 @@
         return Boolean(piece && pieceColor(piece) === color);
       }
 
-      function isEmpty(row, col) {
-        return isEmptyOnBoard(state.board, row, col);
+      function oppositeColor(color) {
+        return color === "w" ? "b" : "w";
       }
 
-      function isEnemy(row, col, color) {
-        return isEnemyOnBoard(state.board, row, col, color);
+      function createInitialCastling() {
+        return { wK: true, wQ: true, bK: true, bQ: true };
       }
 
-      function isFriendly(row, col, color) {
-        return isFriendlyOnBoard(state.board, row, col, color);
+      // Joriy pozitsiyaning taxtadan tashqari qismi: rokirovka huquqlari va en passant katagi.
+      function positionCtx() {
+        return { castling: state.castling, enPassant: state.enPassant };
       }
 
       function collectSlidingMovesOnBoard(board, fromRow, fromCol, color, directions) {
@@ -602,11 +649,7 @@
         return moves;
       }
 
-      function collectSlidingMoves(fromRow, fromCol, color, directions) {
-        return collectSlidingMovesOnBoard(state.board, fromRow, fromCol, color, directions);
-      }
-
-      function getPseudoMovesOnBoard(board, fromRow, fromCol) {
+      function getPseudoMovesOnBoard(board, fromRow, fromCol, ctx) {
         if (!inBounds(fromRow, fromCol)) return [];
         const piece = board[fromRow][fromCol];
         if (!piece) return [];
@@ -630,8 +673,11 @@
 
           const captureCols = [fromCol - 1, fromCol + 1];
           captureCols.forEach((c) => {
-            if (inBounds(oneStepRow, c) && isEnemyOnBoard(board, oneStepRow, c, color)) {
+            if (!inBounds(oneStepRow, c)) return;
+            if (isEnemyOnBoard(board, oneStepRow, c, color)) {
               moves.push({ row: oneStepRow, col: c });
+            } else if (ctx && ctx.enPassant && ctx.enPassant.row === oneStepRow && ctx.enPassant.col === c) {
+              moves.push({ row: oneStepRow, col: c, enPassant: true });
             }
           });
 
@@ -679,25 +725,60 @@
               if (!isFriendlyOnBoard(board, row, col, color)) moves.push({ row, col });
             }
           }
+
+          const homeRow = color === "w" ? 7 : 0;
+          const rights = ctx && ctx.castling;
+          if (rights && fromRow === homeRow && fromCol === 4) {
+            const enemy = oppositeColor(color);
+            const rook = color + "R";
+            const safe = (c) => !isSquareUnderAttack(board, homeRow, c, enemy);
+            if (safe(4)) {
+              if (rights[color + "K"] && board[homeRow][7] === rook &&
+                  board[homeRow][5] === null && board[homeRow][6] === null &&
+                  safe(5) && safe(6)) {
+                moves.push({ row: homeRow, col: 6, castle: "K" });
+              }
+              if (rights[color + "Q"] && board[homeRow][0] === rook &&
+                  board[homeRow][1] === null && board[homeRow][2] === null && board[homeRow][3] === null &&
+                  safe(3) && safe(2)) {
+                moves.push({ row: homeRow, col: 2, castle: "Q" });
+              }
+            }
+          }
           return moves;
         }
 
         return moves;
       }
 
+      function isPromotionMove(piece, to) {
+        return (piece === "wP" && to.row === 0) || (piece === "bP" && to.row === 7);
+      }
+
       function cloneBoard(board) {
         return board.map((row) => row.slice());
       }
 
-      function applyMoveOnBoard(board, from, to) {
+      function applyMoveOnBoard(board, from, to, promoType = "Q") {
         const nextBoard = cloneBoard(board);
         const movingPiece = nextBoard[from.row][from.col];
         nextBoard[from.row][from.col] = null;
 
-        if (movingPiece === "wP" && to.row === 0) {
-          nextBoard[to.row][to.col] = "wQ";
-        } else if (movingPiece === "bP" && to.row === 7) {
-          nextBoard[to.row][to.col] = "bQ";
+        if (to.enPassant) {
+          // Olingan piyoda maqsad katakda emas, yurgan piyoda yonida turadi.
+          nextBoard[from.row][to.col] = null;
+        }
+
+        if (to.castle === "K") {
+          nextBoard[from.row][5] = nextBoard[from.row][7];
+          nextBoard[from.row][7] = null;
+        } else if (to.castle === "Q") {
+          nextBoard[from.row][3] = nextBoard[from.row][0];
+          nextBoard[from.row][0] = null;
+        }
+
+        if (isPromotionMove(movingPiece, to)) {
+          nextBoard[to.row][to.col] = pieceColor(movingPiece) + promoType;
         } else {
           nextBoard[to.row][to.col] = movingPiece;
         }
@@ -782,26 +863,36 @@
         return isSquareUnderAttack(board, kingPos.row, kingPos.col, attacker);
       }
 
-      function getKingSafeMoves(board, fromRow, fromCol) {
+      function getKingSafeMoves(board, fromRow, fromCol, ctx) {
         const piece = board[fromRow][fromCol];
         if (!piece) return [];
         const color = pieceColor(piece);
-        const pseudoMoves = getPseudoMovesOnBoard(board, fromRow, fromCol);
+        const pseudoMoves = getPseudoMovesOnBoard(board, fromRow, fromCol, ctx);
         return pseudoMoves.filter((to) => {
           const nextBoard = applyMoveOnBoard(board, { row: fromRow, col: fromCol }, to);
           return !isKingInCheck(color, nextBoard);
         });
       }
 
-      function hasAnyLegalMoves(color, board = state.board) {
+      function hasAnyLegalMoves(color, board = state.board, ctx = positionCtx()) {
         for (let row = 0; row < 8; row += 1) {
           for (let col = 0; col < 8; col += 1) {
             const piece = board[row][col];
             if (!piece || pieceColor(piece) !== color) continue;
-            if (getKingSafeMoves(board, row, col).length > 0) return true;
+            if (getKingSafeMoves(board, row, col, ctx).length > 0) return true;
           }
         }
         return false;
+      }
+
+      // Mat qo'yib bo'lmaydigan material: faqat shohlar yoki shoh + bitta ot/fil.
+      function isInsufficientMaterial(board) {
+        const others = [];
+        board.forEach((rowArr) => rowArr.forEach((piece) => {
+          if (piece && pieceType(piece) !== "K") others.push(pieceType(piece));
+        }));
+        if (others.length === 0) return true;
+        return others.length === 1 && (others[0] === "N" || others[0] === "B");
       }
 
       function updateGameStateFlags() {
@@ -818,10 +909,17 @@
 
         const sideToMove = state.turn;
         const sideInCheck = isKingInCheck(sideToMove, state.board);
-        if (sideInCheck && !hasAnyLegalMoves(sideToMove, state.board)) {
-          const winner = sideToMove === "w" ? "b" : "w";
+        const canMove = hasAnyLegalMoves(sideToMove, state.board, positionCtx());
+        if (sideInCheck && !canMove) {
+          const winner = oppositeColor(sideToMove);
           state.gameOver = true;
           state.gameOverText = "Shox-mat! O‘yin tugadi.\n" + (winner === "w" ? "Oq g‘alaba qozondi." : "Qora g‘alaba qozondi.");
+        } else if (!canMove) {
+          state.gameOver = true;
+          state.gameOverText = "Pat! O‘yin durang bilan tugadi.\n" + (sideToMove === "w" ? "Oqda" : "Qorada") + " qonuniy yurish qolmadi.";
+        } else if (isInsufficientMaterial(state.board)) {
+          state.gameOver = true;
+          state.gameOverText = "Durang!\nMat qo‘yish uchun yetarli figura qolmadi.";
         } else {
           state.gameOver = false;
           state.gameOverText = "";
@@ -851,16 +949,15 @@
 
         const color = pieceColor(piece);
         if (color !== state.turn) return [];
-        return getKingSafeMoves(state.board, fromRow, fromCol);
+        return getKingSafeMoves(state.board, fromRow, fromCol, positionCtx());
       }
 
       function moveKey(row, col) {
         return row + "," + col;
       }
 
-      function isLegalTarget(row, col, targets) {
-        const targetSet = new Set(targets.map((m) => moveKey(m.row, m.col)));
-        return targetSet.has(moveKey(row, col));
+      function findTarget(row, col, targets) {
+        return targets.find((m) => m.row === row && m.col === col) || null;
       }
 
       function boardSizePx() {
@@ -885,8 +982,27 @@
         return { row, col };
       }
 
+      // Piyoda oxirgi qatorga yetganda tanlov katakchalari: maqsad ustunida markazga qarab 4 ta katak.
+      function getPromotionOptions(promotion) {
+        const { to, color } = promotion;
+        const step = color === "w" ? 1 : -1;
+        return PROMOTION_TYPES.map((type, i) => ({ row: to.row + (i * step), col: to.col, type, piece: color + type }));
+      }
+
+      function choosePromotionAtCursor() {
+        const promo = state.promotion;
+        if (!promo) return;
+        if (state.tracking.smoothX == null || state.tracking.smoothY == null) return;
+        const { row, col } = cursorToSquare(state.tracking.smoothX, state.tracking.smoothY);
+        const option = getPromotionOptions(promo).find((o) => o.row === row && o.col === col);
+        state.promotion = null;
+        if (option) {
+          commitMove(promo.from, promo.to, option.type);
+        }
+      }
+
       function startGrab() {
-        if (state.gameOver || !state.tracking.handDetected || state.drag.active) return;
+        if (state.gameOver || state.promotion || !state.tracking.handDetected || state.drag.active) return;
         if (state.tracking.smoothX == null || state.tracking.smoothY == null) return;
 
         const { row, col } = cursorToSquare(state.tracking.smoothX, state.tracking.smoothY);
@@ -920,10 +1036,40 @@
         state.turn = state.turn === "w" ? "b" : "w";
       }
 
-      function commitMove(from, to) {
-        state.board = applyMoveOnBoard(state.board, from, to);
+      function updateCastlingRights(from, to, movingPiece) {
+        const rights = state.castling;
+        if (movingPiece === "wK") { rights.wK = false; rights.wQ = false; }
+        if (movingPiece === "bK") { rights.bK = false; rights.bQ = false; }
+        // Rux burchakdan ketsa yoki burchakda olinsa, o'sha tomondagi huquq yo'qoladi.
+        [from, to].forEach((sq) => {
+          if (sq.row === 7 && sq.col === 0) rights.wQ = false;
+          if (sq.row === 7 && sq.col === 7) rights.wK = false;
+          if (sq.row === 0 && sq.col === 0) rights.bQ = false;
+          if (sq.row === 0 && sq.col === 7) rights.bK = false;
+        });
+      }
+
+      function commitMove(from, to, promoType = "Q") {
+        const movingPiece = state.board[from.row][from.col];
+        state.board = applyMoveOnBoard(state.board, from, to, promoType);
+        updateCastlingRights(from, to, movingPiece);
+        state.enPassant = (pieceType(movingPiece) === "P" && Math.abs(to.row - from.row) === 2)
+          ? { row: (from.row + to.row) / 2, col: from.col }
+          : null;
         switchTurn();
         updateGameStateFlags();
+      }
+
+      function resetGame() {
+        cancelGrab();
+        state.board = createInitialBoard();
+        state.turn = "w";
+        state.castling = createInitialCastling();
+        state.enPassant = null;
+        state.promotion = null;
+        updateGameStateFlags();
+        renderBoard();
+        updateStatusLine();
       }
 
       function dropGrab() {
@@ -938,20 +1084,32 @@
         }
 
         const from = state.drag.from;
-        const to = cursorToSquare(state.tracking.smoothX, state.tracking.smoothY);
-
-        if (isLegalTarget(to.row, to.col, state.validTargets)) {
-          commitMove(from, to);
-        }
+        const piece = state.drag.piece;
+        const cursorSq = cursorToSquare(state.tracking.smoothX, state.tracking.smoothY);
+        const move = findTarget(cursorSq.row, cursorSq.col, state.validTargets);
 
         cancelGrab();
+
+        if (!move) return;
+        if (isPromotionMove(piece, move)) {
+          // Figura tanlanmaguncha yurish bajarilmaydi.
+          state.promotion = { from, to: move, color: pieceColor(piece) };
+          return;
+        }
+        commitMove(from, move);
       }
 
       function updateStatusLine() {
         const handText = state.tracking.handDetected ? "aniqlandi" : "aniqlanmadi";
         const pinchText = state.tracking.pinch ? "BOR" : "YO‘Q";
-        const cameraText = state.cameraOn ? "YOQILDI" : "O‘CHIQLI";
-        statusLine.textContent = "Kamera: " + cameraText + " | Qo‘l: " + handText + " | Chimchish: " + pinchText;
+        const cameraText = state.cameraOn ? "YOQILDI" : "O‘CHIQ";
+        let text = "Kamera: " + cameraText + " | Qo‘l: " + handText + " | Chimchish: " + pinchText;
+        if (state.promotion) {
+          text = "Piyoda qaysi figuraga aylansin? Kerakli figurani chimchib tanlang (boshqa joy — bekor qilish).";
+        } else if (state.trackingError) {
+          text += " | Xato: " + state.trackingError;
+        }
+        statusLine.textContent = text;
         turnText.textContent = "Navbat: " + (state.turn === "w" ? "Oq" : "Qora");
       }
 
@@ -1022,6 +1180,11 @@
         const hoveredKey = state.hoveredSquare ? moveKey(state.hoveredSquare.row, state.hoveredSquare.col) : null;
         const validSet = new Set(state.validTargets.map((m) => moveKey(m.row, m.col)));
         const checkSet = new Set(state.checkSquares);
+        const promoMap = new Map();
+        if (state.promotion) {
+          getPromotionOptions(state.promotion).forEach((o) => promoMap.set(moveKey(o.row, o.col), o));
+        }
+        const originSq = state.drag.active ? state.drag.from : (state.promotion ? state.promotion.from : null);
 
         boardEl.querySelectorAll(".square").forEach((sq) => {
           const row = Number(sq.dataset.row);
@@ -1029,12 +1192,19 @@
           const key = moveKey(row, col);
           const pieceSpan = sq.querySelector(".piece");
           const piece = state.board[row][col];
+          const promoOption = promoMap.get(key);
 
-          const hiddenByDrag = state.drag.active && state.drag.from && state.drag.from.row === row && state.drag.from.col === col;
-          pieceSpan.textContent = (piece && !hiddenByDrag) ? PIECE_SYMBOLS[piece] : "";
+          const isOrigin = Boolean(originSq && originSq.row === row && originSq.col === col);
+          const hiddenByDrag = state.drag.active && isOrigin;
+          if (promoOption) {
+            pieceSpan.textContent = PIECE_SYMBOLS[promoOption.piece];
+          } else {
+            pieceSpan.textContent = (piece && !hiddenByDrag) ? PIECE_SYMBOLS[piece] : "";
+          }
 
+          sq.classList.toggle("promo-option", Boolean(promoOption));
           sq.classList.toggle("hovered", hoveredKey === key);
-          sq.classList.toggle("grabbed-origin", Boolean(state.drag.active && state.drag.from && state.drag.from.row === row && state.drag.from.col === col));
+          sq.classList.toggle("grabbed-origin", isOrigin);
           sq.classList.toggle("valid-target", validSet.has(key));
           sq.classList.toggle("in-check", checkSet.has(key));
         });
@@ -1049,12 +1219,10 @@
 
         const landmarks = results.multiHandLandmarks && results.multiHandLandmarks[0];
         if (!landmarks) {
-          state.tracking.rawHandDetected = false;
           state.tracking.pinchDistance = Infinity;
           return;
         }
 
-        state.tracking.rawHandDetected = true;
         state.tracking.lastSeenTs = performance.now();
 
         const indexTip = landmarks[8];
@@ -1106,7 +1274,11 @@
         }
 
         if (pinch && !prev) {
-          startGrab();
+          if (state.promotion) {
+            choosePromotionAtCursor();
+          } else {
+            startGrab();
+          }
         }
 
         if (!pinch && prev) {
@@ -1149,7 +1321,7 @@
 
         try {
           hands = new Hands({
-            locateFile: (file) => "https://cdn.jsdelivr.net/npm/@mediapipe/hands/" + file
+            locateFile: (file) => "https://cdn.jsdelivr.net/npm/@mediapipe/hands@" + HANDS_VERSION + "/" + file
           });
 
           hands.setOptions({
@@ -1163,7 +1335,13 @@
 
           camera = new Camera(webcamEl, {
             onFrame: async () => {
-              await hands.send({ image: webcamEl });
+              try {
+                await hands.send({ image: webcamEl });
+                state.trackingError = "";
+              } catch (err) {
+                if (!state.trackingError) console.error("MediaPipe Hands xatosi:", err);
+                state.trackingError = "qo‘l modelini ishga tushirib bo‘lmadi (internetni tekshiring)";
+              }
             },
             width: 640,
             height: 480
@@ -1181,9 +1359,28 @@
             requestAnimationFrame(animationLoop);
           }
         } catch (err) {
+          console.error("Kamerani yoqishda xato:", err);
           enableCameraBtn.disabled = false;
-          startError.textContent = "Kameraga ulanish amalga oshmadi. Iltimos, kameraga ruxsat bering va https yoki localhost orqali ishga tushiring.";
+          startError.textContent = cameraErrorMessage(err);
         }
+      }
+
+      function cameraErrorMessage(err) {
+        const name = err && err.name;
+        if (name === "NotAllowedError" || name === "SecurityError" || name === "PermissionDeniedError") {
+          return "Kameraga ruxsat berilmadi. Brauzer sozlamalarida kameraga ruxsat bering va sahifani https yoki localhost orqali oching.";
+        }
+        if (name === "NotFoundError" || name === "DevicesNotFoundError" || name === "OverconstrainedError") {
+          return "Kamera topilmadi. Kamera ulanganini tekshiring.";
+        }
+        if (name === "NotReadableError" || name === "TrackStartError" || name === "AbortError") {
+          return "Kamera band: uni boshqa dastur (Zoom, Teams va h.k.) ishlatayotgan bo‘lishi mumkin. O‘sha dasturni yopib, qayta urinib ko‘ring.";
+        }
+        if (!window.isSecureContext) {
+          return "Kamera faqat https yoki localhost orqali ishlaydi. Sahifani http://localhost:8000 orqali oching.";
+        }
+        const detail = err && err.message ? " (" + err.message + ")" : "";
+        return "Kameraga ulanish amalga oshmadi" + detail + ".";
       }
 
       function boot() {
@@ -1193,6 +1390,7 @@
         updateStatusLine();
         updateDebugPanel();
         enableCameraBtn.addEventListener("click", enableCamera);
+        newGameBtn.addEventListener("click", resetGame);
       }
 
       boot();

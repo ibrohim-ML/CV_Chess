@@ -23,11 +23,12 @@ CV Chess is a browser-based chess game that uses **MediaPipe Hands** to track yo
 ## ✨ Features
 
 - **Hand tracking** — index finger controls the cursor; pinch with thumb to grab
-- **Full chess rules** — enforces legal moves, check, checkmate, and pawn promotion
+- **Full chess rules** — legal moves, check, checkmate, stalemate, castling, en passant, and pawn promotion with piece choice
 - **Real-time feedback** — on-screen cursor, debug panel, and status indicators
 - **Smooth cursor** — adaptive smoothing for natural hand movement
 - **Responsive** — works on desktop and tablet browsers
-- **No dependencies** — pure HTML, CSS, and JavaScript
+- **No build step** — pure HTML, CSS, and JavaScript; MediaPipe is loaded from a CDN (internet required)
+- **New game** — restart at any time with the "Yangi o‘yin" button
 
 ---
 
@@ -38,6 +39,7 @@ CV Chess is a browser-based chess game that uses **MediaPipe Hands** to track yo
 | Move cursor | Move your index finger |
 | Grab a piece | Pinch (bring thumb and index together) |
 | Release / move | Open your hand |
+| Choose promotion piece | Pinch the piece shown on the board |
 
 The camera feed is processed entirely in the browser via **MediaPipe**. Your hand landmarks are mapped to board coordinates, and a hysteresis-based pinch detector ensures stable grab/release transitions.
 
@@ -48,7 +50,7 @@ The camera feed is processed entirely in the browser via **MediaPipe**. Your han
 | Layer | Technology |
 |-------|-----------|
 | Hand tracking | [MediaPipe Hands](https://developers.google.com/mediapipe/solutions/vision/hand_landmarker) |
-| Rendering | HTML5 Canvas + CSS Grid |
+| Rendering | CSS Grid (board) + HTML5 Canvas (hand overlay) |
 | Camera | MediaPipe Camera Utils |
 | Logic | Vanilla JavaScript (ES6) |
 
@@ -86,7 +88,7 @@ Everything is in a single HTML file — no build tools, no bundlers, no framewor
 
 ## 🧠 Architecture
 
-The game runs a fixed-timestep animation loop (`requestAnimationFrame`) that:
+The game runs a `requestAnimationFrame` loop that:
 
 1. Reads the latest hand landmarks from MediaPipe
 2. Maps normalized coordinates to board-local pixel space
@@ -101,8 +103,9 @@ The chess engine includes:
 - Sliding-piece ray casting with early termination
 - Check detection via attacker square scanning
 - Legal move filtering (cannot move into check)
-- Checkmate and stalemate detection
-- Automatic pawn promotion to queen
+- Castling (with "not through check" rules) and en passant
+- Checkmate, stalemate, and insufficient-material draw detection
+- Pawn promotion to queen, rook, bishop, or knight
 
 ---
 
@@ -145,11 +148,12 @@ CV Chess — bu **MediaPipe Hands** yordamida barmoqlaringizni real vaqtda kuzat
 ## ✨ Xususiyatlar
 
 - **Qo'l tracking** — ko'rsatkich barmoq kursor vazifasini bajaradi; chimchish bilan ushlash
-- **To'liq shaxmat qoidalari** — qonuniy yurishlar, shox, shox-mat va piyodani almashtirish
+- **To'liq shaxmat qoidalari** — qonuniy yurishlar, shox, shox-mat, pat, rokirovka, en passant va piyodani tanlangan figuraga aylantirish
 - **Real vaqt rejimi** — ekrandagi kursor, debug paneli va holat ko'rsatkichlari
 - **Silliq kursor** — moslashuvchan tekislash tabiiy harakat uchun
 - **Responsiv** — desktop va planshet brauzerlarida ishlaydi
-- **Hech qanday kutubxona kerak emas** — sof HTML, CSS va JavaScript
+- **Build kerak emas** — sof HTML, CSS va JavaScript; MediaPipe CDN dan yuklanadi (internet kerak)
+- **Yangi o'yin** — "Yangi o‘yin" tugmasi bilan istalgan payt qaytadan boshlash
 
 ---
 
@@ -158,8 +162,9 @@ CV Chess — bu **MediaPipe Hands** yordamida barmoqlaringizni real vaqtda kuzat
 | Harakat | Imo-ishora |
 |---------|------------|
 | Kursorni harakatlantirish | Ko'rsatkich barmoqni siljitish |
-| Piyodani ushlash | Chimchish (bosh va ko'rsatkich barmoqni birlashtirish) |
+| Figurani ushlash | Chimchish (bosh va ko'rsatkich barmoqni birlashtirish) |
 | Qo'yib yuborish / yurish | Qo'lni ochish |
+| Piyoda aylanadigan figurani tanlash | Taxtada ko'rsatilgan figurani chimchish |
 
 Kamera tasviri to'liq brauzer ichida **MediaPipe** orqali qayta ishlanadi. Qo'l nuqtalari taxta koordinatalariga moslashtiriladi va maxsus detektor barqaror ushlash/qo'yib yuborishni ta'minlaydi.
 
@@ -170,7 +175,7 @@ Kamera tasviri to'liq brauzer ichida **MediaPipe** orqali qayta ishlanadi. Qo'l 
 | Qatlam | Texnologiya |
 |--------|-------------|
 | Qo'l tracking | [MediaPipe Hands](https://developers.google.com/mediapipe/solutions/vision/hand_landmarker) |
-| Chizish | HTML5 Canvas + CSS Grid |
+| Chizish | CSS Grid (taxta) + HTML5 Canvas (qo'l skeleti) |
 | Kamera | MediaPipe Camera Utils |
 | Logika | Sof JavaScript (ES6) |
 
@@ -223,8 +228,9 @@ Shaxmat dvigateli quyidagilarni o'z ichiga oladi:
 - Sliding figuralar uchun nur otish
 - Shoxni aniqlash
 - Qonuniy yurishlarni filtrlash (shox ostida qoladigan yurishlarni bloklash)
-- Shox-mat va patni aniqlash
-- Piyodani avtomatik farzinga aylantirish
+- Rokirovka (shox ostidan o'tmaslik qoidasi bilan) va en passant
+- Shox-mat, pat va figura yetishmasligi sababli durangni aniqlash
+- Piyodani farzin, rux, fil yoki otga aylantirish
 
 ---
 
