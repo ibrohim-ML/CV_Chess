@@ -8,13 +8,14 @@
     :root {
       --bg: #f4efe5;
       --panel: #ffffff;
-      --board-light: #f0d9b5;
-      --board-dark: #b58863;
+      --board-light: #eed6ae;
+      --board-dark: #a97650;
       --text: #1f2328;
       --muted: #57606a;
       --accent: #0a7cff;
       --danger: #c92c2c;
       --ok: #1f883d;
+      --line: #d0d7de;
     }
 
     * {
@@ -33,6 +34,12 @@
       display: none !important;
     }
 
+    button {
+      font: inherit;
+    }
+
+    /* ---------- Boshlang'ich ekran ---------- */
+
     .start-screen {
       min-height: 100vh;
       display: grid;
@@ -41,13 +48,13 @@
     }
 
     .start-card {
-      width: min(92vw, 560px);
+      width: min(92vw, 600px);
       background: var(--panel);
       border-radius: 14px;
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.16);
       padding: 22px;
       display: grid;
-      gap: 12px;
+      gap: 14px;
     }
 
     .start-title {
@@ -63,12 +70,54 @@
       font-size: 14px;
     }
 
+    .mode-picker {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .mode-card {
+      display: grid;
+      gap: 4px;
+      text-align: left;
+      padding: 14px;
+      border-radius: 12px;
+      border: 2px solid var(--line);
+      background: #fbfbfc;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .mode-card:hover {
+      border-color: #9fb7d6;
+    }
+
+    .mode-card.selected {
+      border-color: var(--accent);
+      background: #eef5ff;
+    }
+
+    .mode-card .mode-icon {
+      font-size: 26px;
+    }
+
+    .mode-card strong {
+      font-size: 16px;
+    }
+
+    .mode-card span {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
     .server-note {
       margin: 0;
       font-size: 13px;
       color: var(--muted);
       background: #f6f8fa;
-      border: 1px solid #d0d7de;
+      border: 1px solid var(--line);
       border-radius: 8px;
       padding: 10px;
       line-height: 1.45;
@@ -97,47 +146,94 @@
       line-height: 1.4;
     }
 
+    /* ---------- O'yin ekrani (fokus rejimi) ---------- */
+
     .app {
       min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 16px;
-    }
-
-    .layout {
-      width: min(100%, 1050px);
-      display: grid;
-      grid-template-columns: minmax(300px, 700px);
-      gap: 16px;
-      align-items: start;
-    }
-
-    .board-panel {
-      background: rgba(255, 255, 255, 0.82);
-      border-radius: 14px;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.12);
-      padding: 12px;
-      backdrop-filter: blur(2px);
-    }
-
-    .panel-header {
       display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 10px;
-      margin: 0 0 10px 0;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px 22px;
+    }
+
+    .topbar {
+      width: min(100%, 1180px);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: rgba(255, 255, 255, 0.86);
+      border-radius: 12px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+      padding: 8px 12px;
+    }
+
+    .turn-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+      white-space: nowrap;
+    }
+
+    .turn-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid #222;
+      background: #fff;
+    }
+
+    .turn-badge[data-turn="b"] .turn-dot {
+      background: #222;
     }
 
     .status-line {
-      min-height: 24px;
-      font-weight: 600;
-      font-size: 15px;
+      flex: 1 1 260px;
+      min-height: 20px;
       margin: 0;
+      font-size: 14px;
+      color: var(--muted);
     }
 
-    .secondary-btn {
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .mode-switch button {
+      border: 0;
+      background: #f6f8fa;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+
+    .mode-switch button + button {
+      border-left: 1px solid var(--line);
+    }
+
+    .mode-switch button.selected {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .secondary-btn,
+    .icon-btn {
       flex: none;
-      border: 1px solid #d0d7de;
+      border: 1px solid var(--line);
       border-radius: 8px;
       background: #f6f8fa;
       color: var(--text);
@@ -147,25 +243,59 @@
       cursor: pointer;
     }
 
-    .secondary-btn:hover {
+    .icon-btn {
+      min-width: 36px;
+      padding: 6px 8px;
+    }
+
+    .secondary-btn:hover,
+    .icon-btn:hover {
       background: #eaeef2;
     }
 
-    .square.promo-option {
-      background: #fffdf7;
-      box-shadow: inset 0 0 0 3px rgba(10, 124, 255, 0.85);
-      z-index: 3;
+    .icon-btn.off {
+      opacity: 0.55;
     }
 
-    .square.promo-option.hovered {
-      background: #dcebff;
+    .stage {
+      width: min(100%, 1180px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 22px;
     }
 
+    body[data-mode="1"] .player-cam {
+      display: none;
+    }
+
+    .player-cam {
+      flex: 0 1 230px;
+      min-width: 150px;
+    }
+
+    .board-area {
+      /* Taxta ekran balandligiga sig'adi: tepadagi panel va koordinatalar uchun joy qoldiriladi. */
+      flex: 0 1 auto;
+      width: min(700px, calc(100vh - 120px));
+      max-width: 100%;
+    }
+
+    /* Musobaqa taxtasi: yong'oq daraxtidan qalin yog'och ramka. */
     .board-frame {
       width: 100%;
-      max-width: 700px;
       position: relative;
       margin: 0 auto;
+      padding: 5%;
+      border-radius: 8px;
+      container-type: inline-size;
+      background:
+        repeating-linear-gradient(96deg, rgba(255, 255, 255, 0) 0 9px, rgba(0, 0, 0, 0.07) 9px 11px, rgba(255, 255, 255, 0) 11px 19px),
+        linear-gradient(135deg, #7b4a29 0%, #4d2c17 48%, #6d4123 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        inset 0 -2px 4px rgba(0, 0, 0, 0.35),
+        0 16px 36px rgba(0, 0, 0, 0.28);
     }
 
     .board-wrap {
@@ -173,10 +303,11 @@
       aspect-ratio: 1 / 1;
       position: relative;
       margin: 0;
-      border-radius: 12px;
+      border-radius: 2px;
       overflow: hidden;
-      border: 3px solid #583f2d;
+      border: 1px solid #2c180b;
       background: #2f241c;
+      container-type: inline-size;
     }
 
     #board {
@@ -195,16 +326,68 @@
       place-items: center;
     }
 
+    /* Zarang (och) va yong'oq (to'q) kataklari, yengil yog'och tolalari bilan. */
     .square.light {
-      background: var(--board-light);
+      background-color: var(--board-light);
+      background-image: repeating-linear-gradient(100deg, rgba(150, 100, 50, 0) 0 7px, rgba(150, 100, 50, 0.07) 7px 8px, rgba(150, 100, 50, 0) 8px 15px);
     }
 
     .square.dark {
-      background: var(--board-dark);
+      background-color: var(--board-dark);
+      background-image: repeating-linear-gradient(100deg, rgba(60, 30, 10, 0) 0 6px, rgba(60, 30, 10, 0.1) 6px 7px, rgba(60, 30, 10, 0) 7px 13px);
     }
 
-    .square.hovered {
-      box-shadow: inset 0 0 0 3px rgba(10, 124, 255, 0.65);
+    /* Harf va raqamlar musobaqa taxtasidagidek yog'och ramkada: tepada va pastda harflar,
+       chapda va o'ngda raqamlar. */
+    .frame-labels {
+      position: absolute;
+      display: grid;
+      pointer-events: none;
+      user-select: none;
+      color: #f1dfbf;
+      font-weight: 700;
+      font-size: max(10px, 2.7cqw);
+      line-height: 1;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
+    }
+
+    .frame-labels span {
+      display: grid;
+      place-items: center;
+    }
+
+    .frame-labels.files {
+      left: 5%;
+      right: 5%;
+      height: 5%;
+      grid-template-columns: repeat(8, 1fr);
+    }
+
+    .frame-labels.files.top { top: 0; }
+    .frame-labels.files.bottom { bottom: 0; }
+
+    .frame-labels.ranks {
+      top: 5%;
+      bottom: 5%;
+      width: 5%;
+      grid-template-rows: repeat(8, 1fr);
+    }
+
+    .frame-labels.ranks.left { left: 0; }
+    .frame-labels.ranks.right { right: 0; }
+
+    /* Kursor ostidagi katak: alohida qatlam, transform bilan siljiydi (kataklar qayta chizilmaydi). */
+    .hover-mark {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 12.5%;
+      height: 12.5%;
+      display: none;
+      box-shadow: inset 0 0 0 3px rgba(10, 124, 255, 0.7);
+      pointer-events: none;
+      z-index: 4;
+      will-change: transform;
     }
 
     .square.grabbed-origin {
@@ -226,50 +409,43 @@
         inset 0 0 28px rgba(201, 44, 44, 0.46);
     }
 
+    .square.promo-option {
+      background: #fffdf7;
+      box-shadow: inset 0 0 0 3px rgba(10, 124, 255, 0.85);
+      z-index: 3;
+    }
+
     .piece {
-      font-size: clamp(24px, 4.5vw, 46px);
-      line-height: 1;
+      width: 88%;
+      height: 88%;
+      display: grid;
+      place-items: center;
       pointer-events: none;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
       position: relative;
       z-index: 2;
     }
 
-    .board-coords {
-      position: absolute;
-      font-size: 11px;
-      font-weight: 600;
-      opacity: 0.82;
-      pointer-events: none;
-      user-select: none;
-      z-index: 2;
-      color: #4a3c2f;
-    }
-
-    .board-coords-bottom {
-      left: 0;
-      top: calc(100% + 6px);
+    /* Taxtadagi figuralarda CSS filtr ishlatilmaydi: 32 ta filtr har kadrda qayta hisoblanib,
+       qo'l modelining tezligini pasaytiradi. Soya SVG ichida oddiy shakl sifatida chiziladi. */
+    .piece svg,
+    #dragPiece svg {
       width: 100%;
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-    }
-
-    .board-coords-left {
-      top: 0;
-      right: calc(100% + 8px);
       height: 100%;
-      width: 14px;
-      display: grid;
-      grid-template-rows: repeat(8, 1fr);
+      display: block;
     }
 
-    .board-coords span {
-      display: grid;
-      place-items: center;
+    /* Taxta ustidagi qo'l "soyasi" */
+    #shadowCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 25;
     }
 
-    /* Kursor va sudralayotgan figura transform orqali siljitiladi (left/top dan arzonroq, sahifa qayta hisoblanmaydi). */
-    #cursor {
+    /* Kursorlar transform orqali siljitiladi (left/top dan arzonroq). */
+    .cursor {
       position: absolute;
       left: 0;
       top: 0;
@@ -287,13 +463,28 @@
       transition: opacity 0.2s ease;
     }
 
-    #cursor.pinch {
-      background: rgba(31, 136, 61, 0.45);
+    .cursor.player-w {
+      background: rgba(255, 255, 255, 0.8);
+      border-color: #101820;
+    }
+
+    .cursor.player-b {
+      background: rgba(30, 30, 30, 0.75);
+      border-color: #f2f2f2;
+    }
+
+    .cursor.pinch {
+      background: rgba(31, 136, 61, 0.55);
       box-shadow: 0 0 0 4px rgba(31, 136, 61, 0.28);
     }
 
-    #cursor.faded {
-      opacity: 0.35;
+    .cursor.faded {
+      opacity: 0.3;
+    }
+
+    .cursor.inactive {
+      opacity: 0.4;
+      box-shadow: none;
     }
 
     #dragPiece {
@@ -302,12 +493,13 @@
       top: 0;
       transform: translate(-50%, -50%);
       will-change: transform;
-      font-size: clamp(30px, 5vw, 50px);
-      line-height: 1;
       pointer-events: none;
       z-index: 40;
       display: none;
-      text-shadow: 0 3px 7px rgba(0, 0, 0, 0.36);
+    }
+
+    #dragPiece svg {
+      filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.4));
     }
 
     .board-wrap.game-over::before {
@@ -338,16 +530,159 @@
       pointer-events: none;
     }
 
+    /* ---------- Ikki kishilik rejim: o'yinchilar kamera oynalari ---------- */
+
+    .player-cam {
+      display: grid;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.86);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+      border: 3px solid transparent;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+      opacity: 0.72;
+    }
+
+    .player-cam.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(10, 124, 255, 0.18), 0 10px 24px rgba(0, 0, 0, 0.14);
+      opacity: 1;
+    }
+
+    .cam-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .cam-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid #222;
+      background: #fff;
+      flex: none;
+    }
+
+    .cam-dot.black {
+      background: #222;
+    }
+
+    .cam-turn {
+      margin-left: auto;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      background: var(--accent);
+      border-radius: 999px;
+      padding: 2px 8px;
+      visibility: hidden;
+    }
+
+    .player-cam.active .cam-turn {
+      visibility: visible;
+    }
+
+    .cam-view {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #111;
+    }
+
+    /* Har bir oynada kadrning o'z yarmi ko'rinadi (ko'zgu ko'rinishida):
+       chap oynada chapda turgan o'yinchi, o'ng oynada o'ngda turgan o'yinchi. */
+    .cam-video {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 200%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    #camWhite .cam-video {
+      left: -100%;
+    }
+
+    .cam-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .cam-status {
+      font-size: 13px;
+      color: var(--muted);
+      min-height: 18px;
+    }
+
+    /* ---------- Bir kishilik rejim: kichik kamera oynasi ---------- */
+
+    /* Taxta markazda, kamera oynasi uning o'ng tomonida — tepa paneldagi tugmalar bilan ustma-ust tushmaydi. */
+    body[data-mode="1"] .stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: start;
+    }
+
+    body[data-mode="1"] .board-area {
+      grid-column: 2;
+    }
+
+    .video-overlay {
+      position: relative;
+      grid-column: 3;
+      justify-self: start;
+      width: min(220px, 100%);
+      aspect-ratio: 4 / 3;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #111;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+      border: 2px solid rgba(255, 255, 255, 0.6);
+    }
+
+    /* Ikki kishilik rejimda bu oyna ko'rinmaydi, lekin kamera oqimi uchun sahifada qoladi. */
+    body[data-mode="2"] .video-overlay {
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      opacity: 0;
+      pointer-events: none;
+      width: 4px;
+    }
+
+    #webcam,
+    #handCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    /* ---------- Nosozlik paneli (D tugmasi) ---------- */
+
     .debug-panel {
       position: fixed;
       bottom: 16px;
       right: 16px;
-      z-index: 50;
-      width: 280px;
-      max-height: 40vh;
-      background: rgba(255, 255, 255, 0.9);
+      z-index: 70;
+      width: 300px;
+      max-height: 50vh;
+      overflow: auto;
+      background: rgba(255, 255, 255, 0.95);
       border-radius: 12px;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.16);
       padding: 12px;
       display: grid;
       gap: 8px;
@@ -366,106 +701,166 @@
       font-size: 12px;
       line-height: 1.5;
       color: #24292f;
-      min-height: 170px;
-    }
-
-    .turn-text {
-      margin: 0;
-      font-size: 13px;
-      color: var(--muted);
-    }
-
-    .video-overlay {
-      position: fixed;
-      top: 14px;
-      right: 14px;
-      width: min(28vw, 260px);
-      aspect-ratio: 4 / 3;
-      border-radius: 10px;
-      overflow: hidden;
-      background: #111;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
-      z-index: 60;
-      border: 2px solid rgba(255, 255, 255, 0.2);
-    }
-
-    #webcam,
-    #handCanvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transform: scaleX(-1);
     }
 
     @media (max-width: 900px) {
-      .layout {
+      body[data-mode="2"] .stage {
+        flex-wrap: wrap;
+      }
+
+      body[data-mode="2"] .player-cam {
+        flex: 1 1 40%;
+      }
+
+      body[data-mode="2"] .board-area {
+        order: 3;
+        width: min(700px, 100%);
+      }
+
+      body[data-mode="2"] .cam-view {
+        aspect-ratio: 4 / 3;
+      }
+
+      .mode-picker {
         grid-template-columns: 1fr;
       }
 
-      .video-overlay {
-        width: min(36vw, 220px);
+      /* Tor ekranda kamera oynasi taxta ustida, o'ng tomonda turadi. */
+      body[data-mode="1"] .stage {
+        grid-template-columns: 1fr;
+      }
+
+      body[data-mode="1"] .board-area {
+        grid-column: 1;
+        grid-row: 2;
+        width: min(700px, 100%);
+      }
+
+      body[data-mode="1"] .video-overlay {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: end;
+        width: min(40vw, 180px);
       }
     }
   </style>
 </head>
-<body>
+<body data-mode="1">
   <section id="startScreen" class="start-screen">
     <div class="start-card">
       <h1 class="start-title">Qo‘l bilan boshqariladigan shaxmat</h1>
       <p class="start-help">Kursor bosh va ko‘rsatkich barmoq uchlari o‘rtasida turadi. Ushlash uchun ikki barmoqni chimching, tashlash uchun qo‘yib yuboring. Qo‘lingiz yaxshi yoritilgan va kaftingiz kameraga qaragan bo‘lsin.</p>
-      <p class="server-note">Mahalliy server orqali ishga tushiring: <code>python -m http.server 8000</code><br/><code>http://localhost:8000</code> orqali oching (veb-kamera ko‘pincha HTTPS yoki localhost talab qiladi).</p>
+      <div class="mode-picker" role="radiogroup" aria-label="O‘yin rejimi">
+        <button class="mode-card selected" type="button" data-mode="1" role="radio" aria-checked="true">
+          <span class="mode-icon" aria-hidden="true">👤</span>
+          <strong>Bir kishi</strong>
+          <span>Bitta qo‘l bilan ikkala tomon uchun navbatma-navbat o‘ynaysiz.</span>
+        </button>
+        <button class="mode-card" type="button" data-mode="2" role="radio" aria-checked="false">
+          <span class="mode-icon" aria-hidden="true">👥</span>
+          <strong>Ikki kishi</strong>
+          <span>Oq — o‘ng qo‘l (o‘ngda turadi), qora — chap qo‘l (chapda turadi).</span>
+        </button>
+      </div>
+      <p class="server-note">Loyiha papkasida ishga tushiring: <code>python3 -m http.server 8000 --bind 127.0.0.1</code><br/><code>http://localhost:8000</code> orqali oching (veb-kamera HTTPS yoki localhost talab qiladi).</p>
       <button id="enableCameraBtn" class="enable-btn" type="button">Kamerani yoqish</button>
       <div id="startError" class="error"></div>
     </div>
   </section>
 
   <main id="gameScreen" class="app hidden">
-    <div class="layout">
-      <section class="board-panel">
-        <div class="panel-header">
-          <p id="statusLine" class="status-line">Kamera: O‘CHIQ | Qo‘l: aniqlanmadi | Chimchish: YO‘Q</p>
-          <button id="newGameBtn" class="secondary-btn" type="button">Yangi o‘yin</button>
+    <header class="topbar">
+      <div id="turnBadge" class="turn-badge" data-turn="w">
+        <span class="turn-dot" aria-hidden="true"></span>
+        <span id="turnText">Navbat: Oq</span>
+      </div>
+      <p id="statusLine" class="status-line">Kamera: O‘CHIQ</p>
+      <div class="topbar-actions">
+        <div class="mode-switch" role="group" aria-label="O‘yin rejimi">
+          <button type="button" data-mode="1" class="selected">1 kishi</button>
+          <button type="button" data-mode="2">2 kishi</button>
         </div>
+        <button id="shadowBtn" class="icon-btn" type="button" title="Qo‘l soyasi (S)" aria-label="Qo‘l soyasini yoqish/o‘chirish">✋</button>
+        <button id="soundBtn" class="icon-btn" type="button" title="Ovoz (M)" aria-label="Ovozni yoqish/o‘chirish">🔊</button>
+        <button id="debugBtn" class="icon-btn off" type="button" title="Nosozlik paneli (D)" aria-label="Nosozlik paneli">D</button>
+        <button id="newGameBtn" class="secondary-btn" type="button">Yangi o‘yin</button>
+      </div>
+    </header>
+
+    <div class="stage">
+      <section id="camBlack" class="player-cam" data-color="b">
+        <div class="cam-title"><span class="cam-dot black" aria-hidden="true"></span>Qora · chap qo‘l<span class="cam-turn">Navbat</span></div>
+        <div class="cam-view">
+          <video class="cam-video" autoplay playsinline muted></video>
+          <canvas class="cam-canvas" width="320" height="480"></canvas>
+        </div>
+        <div class="cam-status">Chap qo‘lingizni ko‘rsating</div>
+      </section>
+
+      <section class="board-area">
         <div class="board-frame">
           <div class="board-wrap" id="boardWrap">
             <div id="board" aria-label="Shaxmat taxtasi"></div>
-            <div id="cursor"></div>
+            <canvas id="shadowCanvas" aria-hidden="true"></canvas>
+            <div id="cursorSolo" class="cursor"></div>
+            <div id="cursorW" class="cursor player-w hidden"></div>
+            <div id="cursorB" class="cursor player-b hidden"></div>
+            <div id="hoverMark" class="hover-mark" aria-hidden="true"></div>
             <div id="dragPiece" aria-hidden="true"></div>
             <div id="gameOverBanner" class="game-over-banner hidden" aria-live="polite"></div>
           </div>
-          <div id="coordsBottom" class="board-coords board-coords-bottom" aria-hidden="true"></div>
-          <div id="coordsLeft" class="board-coords board-coords-left" aria-hidden="true"></div>
+          <div class="frame-labels files top" aria-hidden="true"></div>
+          <div class="frame-labels files bottom" aria-hidden="true"></div>
+          <div class="frame-labels ranks left" aria-hidden="true"></div>
+          <div class="frame-labels ranks right" aria-hidden="true"></div>
         </div>
       </section>
 
+      <section id="camWhite" class="player-cam" data-color="w">
+        <div class="cam-title"><span class="cam-dot" aria-hidden="true"></span>Oq · o‘ng qo‘l<span class="cam-turn">Navbat</span></div>
+        <div class="cam-view">
+          <video class="cam-video" autoplay playsinline muted></video>
+          <canvas class="cam-canvas" width="320" height="480"></canvas>
+        </div>
+        <div class="cam-status">O‘ng qo‘lingizni ko‘rsating</div>
+      </section>
+
+      <!-- Bir kishilik rejim: kamera oynasi taxta yonida turadi (tugmalar ustiga chiqmaydi). -->
+      <div id="videoOverlay" class="video-overlay hidden">
+        <video id="webcam" autoplay playsinline muted></video>
+        <canvas id="handCanvas" width="640" height="480"></canvas>
+      </div>
     </div>
 
-    <aside class="debug-panel">
-      <p class="debug-title">Nosozlik paneli</p>
-      <p id="turnText" class="turn-text">Navbat: Oq</p>
+    <aside id="debugPanel" class="debug-panel hidden">
+      <p class="debug-title">Nosozlik paneli <small>(D — yopish)</small></p>
       <pre id="debugText">Kamera kutilmoqda...</pre>
     </aside>
   </main>
 
-  <div id="videoOverlay" class="video-overlay hidden">
-    <video id="webcam" autoplay playsinline muted></video>
-    <canvas id="handCanvas" width="640" height="480"></canvas>
-  </div>
+  <!-- Figuralar uchun umumiy gradientlar (oq — shimshod, qora — qora daraxt yog'ochi). -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="pcFillW" x1="0" y1="0" x2="1" y2="0.25">
+        <stop offset="0" stop-color="#ffffff"/>
+        <stop offset="0.55" stop-color="#f4ead6"/>
+        <stop offset="1" stop-color="#cdb791"/>
+      </linearGradient>
+      <linearGradient id="pcFillB" x1="0" y1="0" x2="1" y2="0.25">
+        <stop offset="0" stop-color="#6b6b6b"/>
+        <stop offset="0.4" stop-color="#2c2c2c"/>
+        <stop offset="1" stop-color="#0c0c0c"/>
+      </linearGradient>
+    </defs>
+  </svg>
 
   <!-- Versiyalar qat'iy belgilangan: yangi reliz chiqsa ham ilova buzilmaydi. -->
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1675466124/drawing_utils.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
 
   <script>
     (() => {
       const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
-      const PIECE_SYMBOLS = {
-        wK: "♔", wQ: "♕", wR: "♖", wB: "♗", wN: "♘", wP: "♙",
-        bK: "♚", bQ: "♛", bR: "♜", bB: "♝", bN: "♞", bP: "♟"
-      };
 
       const PROMOTION_TYPES = ["Q", "R", "B", "N"];
       // Yuqoridagi <script> tegidagi hands versiyasi bilan bir xil bo'lishi shart.
@@ -473,8 +868,11 @@
 
       // Chimchish qo'l o'lchamiga nisbatan o'lchanadi (bosh-ko'rsatkich uchlari masofasi / kaft uzunligi),
       // shuning uchun qo'l kameradan uzoq yoki yaqin bo'lsa ham bir xil ishlaydi.
-      const PINCH_ON_RATIO = 0.22;
-      const PINCH_OFF_RATIO = 0.34;
+      const PINCH_ON_RATIO = 0.25;
+      const PINCH_OFF_RATIO = 0.36;
+      // Figura qo'yilayotganda kursor qonuniy katak markaziga shu masofadan (katak ulushida) yaqin bo'lsa,
+      // figura o'sha katakka "magnit" bilan tushadi — katak chegarasida qo'yib yuborilganda adashmaslik uchun.
+      const SNAP_RADIUS_CELLS = 0.68;
       // Tasodifiy "tashlab yuborish"ning oldini olish: qo'yib yuborish ketma-ket shuncha kadr tasdiqlanishi kerak.
       const PINCH_RELEASE_FRAMES = 2;
       const CAMERA_ASPECT = 640 / 480;
@@ -485,10 +883,206 @@
       const FILTER_MIN_CUTOFF = 1.5;
       const FILTER_BETA = 8;
       const FILTER_D_CUTOFF = 1.0;
-      const INPUT_CENTER_X = 0.5;
       const INPUT_CENTER_Y = 0.5;
-      const INPUT_RANGE_X = 0.62;
       const INPUT_RANGE_Y = 0.62;
+      // Bir kishilik rejim: butun kadr ishlatiladi.
+      const SOLO_CENTER_X = 0.5;
+      const SOLO_RANGE_X = 0.62;
+      // Ikki kishilik rejim: har bir o'yinchi kadrning o'z yarmida harakat qiladi.
+      // (Kamera kadri ko'zgulanmagan: x < 0.5 — ekranda o'ng tomon.)
+      const DUO_CENTER_X = { w: 0.25, b: 0.75 };
+      const DUO_RANGE_X = 0.40;
+      // MediaPipe "Left/Right" belgilarini ko'zgulangan (selfie) kadr uchun beradi. Bizning kadr
+      // ko'zgulanmagan, shuning uchun belgilarni almashtiramiz. Oq/qora qo'llar teskari aniqlansa — false qiling.
+      const HANDEDNESS_SWAPPED = true;
+      // Qo'l skeleti: MediaPipe 21 nuqtasi orasidagi bog'lanishlar.
+      const HAND_LINKS = [
+        [0, 1], [1, 2], [2, 3], [3, 4],
+        [0, 5], [5, 6], [6, 7], [7, 8],
+        [5, 9], [9, 10], [10, 11], [11, 12],
+        [9, 13], [13, 14], [14, 15], [15, 16],
+        [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]
+      ];
+      const PALM_POINTS = [0, 1, 5, 9, 13, 17];
+
+      // ---------- Klassik (Staunton) uslubidagi SVG figuralar ----------
+      // Shakllar shu loyiha uchun chizilgan; ikki qavatli taglik, yog'och rangidagi gradient.
+      const PIECE_BASE =
+        '<path d="M12.6 37h19.8c-.2-1.5-1.1-2.5-2.6-2.9H15.2c-1.5.4-2.4 1.4-2.6 2.9z"/>' +
+        '<path d="M9.8 40.6h25.4c.1-1.9-.9-3.2-2.7-3.6H12.5c-1.8.4-2.8 1.7-2.7 3.6z"/>';
+      const PIECE_SHAPES = {
+        P: '<path d="M18.3 18.6c.4 5.2-1.6 10.2-4.3 15.5h17c-2.7-5.3-4.7-10.3-4.3-15.5z"/>' +
+           "{BASE}" +
+           '<ellipse cx="22.5" cy="18.4" rx="5" ry="1.5"/>' +
+           '<circle cx="22.5" cy="12" r="4.9"/>',
+        R: '<path d="M16 34.1l1.3-14.4h10.4l1.3 14.4z"/>' +
+           "{BASE}" +
+           '<path d="M15.2 19.9h14.6l-.9-2.3H16.1z"/>' +
+           '<path d="M14.2 17.6v-7.2h3.5v2.8h3v-2.8h3.6v2.8h3v-2.8h3.5v7.2z"/>' +
+           '<path d="M16.6 31.4h11.8" fill="none" stroke="{D}" stroke-width="0.9"/>',
+        B: '<path d="M17.4 34.1c.7-4.6 1.8-7.8 3.1-10.2h4c1.3 2.4 2.4 5.6 3.1 10.2z"/>' +
+           "{BASE}" +
+           '<ellipse cx="22.5" cy="24" rx="4.8" ry="1.4"/>' +
+           '<ellipse cx="22.5" cy="21.9" rx="3.6" ry="1.1"/>' +
+           '<path d="M22.5 7.8c4.8 2.7 6.4 7.6 4.2 13.2h-8.4c-2.2-5.6-.6-10.5 4.2-13.2z"/>' +
+           '<circle cx="22.5" cy="6.3" r="1.8"/>' +
+           '<path d="M25 11.2l-3.6 5" fill="none" stroke="{D}" stroke-width="1.4"/>',
+        N: '<path d="M31.6 34.1c.8-6.5.3-12.9-2.4-17.7-1.3-2.3-2.8-4-4.4-5l.8-4.6-2.6 2.6-1.4-2.8-1 3.8c-3.4 1.4-6.1 4.2-7.7 8-.8 1.8-1.7 3.2-2.3 4.2-.7 1.2-.2 2.8 1.2 3 1.3.2 2.3-.4 3.1-1.2 1.2-.8 2.8-1.1 4.5-1.3-.5 3.6-2.6 6.9-4.6 11z"/>' +
+           "{BASE}" +
+           '<ellipse cx="18.4" cy="15.6" rx="1.2" ry="0.8" fill="{D}" stroke="none"/>' +
+           '<circle cx="12.3" cy="22.8" r="0.6" fill="{D}" stroke="none"/>' +
+           '<path d="M27.8 15c2.2 4.4 3 10.4 2.4 16.4" fill="none" stroke="{D}" stroke-width="0.9"/>' +
+           '<path d="M19.4 23.1c1.2-1.7 2.8-2.5 4.4-2.5" fill="none" stroke="{D}" stroke-width="0.9"/>',
+        Q: '<path d="M16.8 34.1c.9-4.9 1.4-8.8 1.9-11.6h7.6c.5 2.8 1 6.7 1.9 11.6z"/>' +
+           "{BASE}" +
+           '<ellipse cx="22.5" cy="22.6" rx="5.2" ry="1.5"/>' +
+           '<path d="M12.6 12.6l4.6 8.6h10.6l4.6-8.6-4.1 4.8-1-7.6-2.9 6.6-1.9-8-1.9 8-2.9-6.6-1 7.6z"/>' +
+           '<ellipse cx="22.5" cy="21.2" rx="5.6" ry="1.3"/>' +
+           '<circle cx="12.6" cy="11.4" r="1.6"/><circle cx="17.7" cy="8.7" r="1.6"/><circle cx="22.5" cy="7.1" r="1.6"/>' +
+           '<circle cx="27.3" cy="8.7" r="1.6"/><circle cx="32.4" cy="11.4" r="1.6"/>',
+        K: '<path d="M16.8 34.1c.9-4.9 1.4-8.8 1.9-11.6h7.6c.5 2.8 1 6.7 1.9 11.6z"/>' +
+           "{BASE}" +
+           '<ellipse cx="22.5" cy="22.6" rx="5.2" ry="1.5"/>' +
+           '<path d="M16 21.4c-2.8-4.6-1.4-9 2.6-8.8 2 .1 3.2 1.4 3.9 3.2.7-1.8 1.9-3.1 3.9-3.2 4-.2 5.4 4.2 2.6 8.8z"/>' +
+           '<ellipse cx="22.5" cy="21.4" rx="6.5" ry="1.4"/>' +
+           '<ellipse cx="22.5" cy="12.4" rx="2.2" ry="1.3"/>' +
+           '<path d="M21.4 3h2.2v2.6h2.6v2.2h-2.6v3.8h-2.2V7.8h-2.6V5.6h2.6z"/>'
+      };
+      const PIECE_COLORS = {
+        w: { fill: "url(#pcFillW)", stroke: "#3b2a1a", detail: "#3b2a1a" },
+        b: { fill: "url(#pcFillB)", stroke: "#000000", detail: "#d2d2d2" }
+      };
+      const PIECE_SVGS = {};
+      ["w", "b"].forEach((color) => {
+        const c = PIECE_COLORS[color];
+        Object.keys(PIECE_SHAPES).forEach((type) => {
+          PIECE_SVGS[color + type] =
+            '<svg viewBox="0 0 45 45" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+            '<ellipse cx="22.5" cy="41" rx="13" ry="1.6" fill="rgba(0,0,0,0.25)"/>' +
+            '<g fill="' + c.fill + '" stroke="' + c.stroke + '" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">' +
+            PIECE_SHAPES[type].split("{BASE}").join(PIECE_BASE).split("{D}").join(c.detail) +
+            "</g></svg>";
+        });
+      });
+
+      // Figura faqat o'zgarganda qayta chiziladi.
+      function setPiece(el, piece) {
+        const key = piece || "";
+        if (el.dataset.p === key) return;
+        el.dataset.p = key;
+        el.innerHTML = piece ? PIECE_SVGS[piece] : "";
+      }
+
+      // ---------- Ovozli javob (Web Audio, fayl kerak emas) ----------
+      // Asosiy ovoz — yog'och taxtaga yog'och dona qo'yilgandagi qisqa "tiq": o'tkir chertish,
+      // yog'och tanasining bo'g'iq zarbi va bir necha qisqa so'nuvchi rezonans.
+      const sfx = (() => {
+        let ctx = null;
+        let master = null;
+        let noise = null;
+        let enabled = true;
+
+        function ensure() {
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            ctx = new AC();
+            // Bir vaqtda bir nechta zarba kelsa ham ovoz "yorilib" ketmasin.
+            const comp = ctx.createDynamicsCompressor();
+            comp.threshold.value = -14;
+            comp.ratio.value = 4;
+            master = ctx.createGain();
+            master.gain.value = 0.9;
+            master.connect(comp).connect(ctx.destination);
+            // Bir marta yaratiladigan oq shovqin (har zarbada qayta ishlatiladi).
+            noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.25), ctx.sampleRate);
+            const data = noise.getChannelData(0);
+            for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
+          }
+          if (ctx.state === "suspended") ctx.resume();
+          return ctx;
+        }
+
+        function envelope(c, t, peak, decay) {
+          const g = c.createGain();
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(peak, t + 0.002);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+          return g;
+        }
+
+        function noiseBurst(c, t, filterType, freq, q, peak, decay) {
+          const src = c.createBufferSource();
+          src.buffer = noise;
+          const f = c.createBiquadFilter();
+          f.type = filterType;
+          f.frequency.value = freq;
+          f.Q.value = q;
+          src.connect(f).connect(envelope(c, t, peak, decay)).connect(master);
+          src.start(t, Math.random() * 0.1);
+          src.stop(t + decay + 0.02);
+        }
+
+        function mode(c, t, freq, peak, decay) {
+          const osc = c.createOscillator();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, t);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.96, t + decay);
+          osc.connect(envelope(c, t, peak, decay)).connect(master);
+          osc.start(t);
+          osc.stop(t + decay + 0.02);
+        }
+
+        // Dona taxtaga tekkandagi "tiq". gain — kuchi, pitch — balandligi (kichik dona = yuqoriroq).
+        function woodHit({ gain = 0.8, pitch = 1, delay = 0 } = {}) {
+          const c = enabled ? ensure() : null;
+          if (!c) return;
+          const t = c.currentTime + delay;
+          noiseBurst(c, t, "highpass", 3200 * pitch, 0.7, 0.55 * gain, 0.012);  // o'tkir chertish
+          noiseBurst(c, t, "bandpass", 950 * pitch, 2.8, 1.1 * gain, 0.07);     // yog'och tanasi
+          mode(c, t, 420 * pitch, 0.55 * gain, 0.085);                          // asosiy rezonans
+          mode(c, t, 1130 * pitch, 0.22 * gain, 0.045);
+          mode(c, t, 2350 * pitch, 0.08 * gain, 0.025);
+        }
+
+        // Yumshoq yog'och "ksilofon" ohangi — shoh va o'yin tugashi uchun.
+        function woodNote(freq, { gain = 0.12, delay = 0 } = {}) {
+          const c = enabled ? ensure() : null;
+          if (!c) return;
+          const t = c.currentTime + delay;
+          mode(c, t, freq, gain, 0.45);
+          mode(c, t, freq * 3.9, gain * 0.18, 0.08);
+          noiseBurst(c, t, "bandpass", freq * 2, 3, gain * 0.5, 0.02);
+        }
+
+        return {
+          unlock: ensure,
+          isEnabled: () => enabled,
+          setEnabled(v) { enabled = v; },
+          grab() { woodHit({ gain: 0.2, pitch: 1.6 }); },
+          tick() { woodHit({ gain: 0.07, pitch: 2.2 }); },
+          move() { woodHit({ gain: 0.9, pitch: 1 }); },
+          capture() {
+            woodHit({ gain: 1, pitch: 0.85 });
+            woodHit({ gain: 0.5, pitch: 1.2, delay: 0.045 });
+          },
+          castle() {
+            woodHit({ gain: 0.85, pitch: 1 });
+            woodHit({ gain: 0.75, pitch: 0.92, delay: 0.13 });
+          },
+          check() {
+            woodNote(659, { delay: 0.1 });
+            woodNote(523, { delay: 0.22 });
+          },
+          cancel() { woodHit({ gain: 0.3, pitch: 0.72 }); },
+          promoteAsk() { woodNote(784, { gain: 0.09 }); },
+          promote() { [523, 659, 784, 1047].forEach((f, i) => woodNote(f, { gain: 0.1, delay: 0.08 + i * 0.07 })); },
+          gameOver(decisive) {
+            const notes = decisive ? [523, 659, 784, 1047] : [523, 494, 440];
+            notes.forEach((f, i) => woodNote(f, { gain: 0.14, delay: 0.15 + i * 0.16 }));
+          }
+        };
+      })();
 
       const startScreen = document.getElementById("startScreen");
       const gameScreen = document.getElementById("gameScreen");
@@ -498,14 +1092,19 @@
 
       const boardWrap = document.getElementById("boardWrap");
       const boardEl = document.getElementById("board");
-      const coordsBottomEl = document.getElementById("coordsBottom");
-      const coordsLeftEl = document.getElementById("coordsLeft");
-      const cursorEl = document.getElementById("cursor");
       const dragPieceEl = document.getElementById("dragPiece");
+      const hoverMarkEl = document.getElementById("hoverMark");
       const gameOverBannerEl = document.getElementById("gameOverBanner");
       const newGameBtn = document.getElementById("newGameBtn");
+      const soundBtn = document.getElementById("soundBtn");
+      const debugBtn = document.getElementById("debugBtn");
+      const shadowBtn = document.getElementById("shadowBtn");
+      const debugPanel = document.getElementById("debugPanel");
+      const shadowCanvas = document.getElementById("shadowCanvas");
+      const shadowCtx = shadowCanvas.getContext("2d");
 
       const statusLine = document.getElementById("statusLine");
+      const turnBadge = document.getElementById("turnBadge");
       const turnText = document.getElementById("turnText");
       const debugText = document.getElementById("debugText");
 
@@ -513,47 +1112,16 @@
       const handCanvas = document.getElementById("handCanvas");
       const handCtx = handCanvas.getContext("2d");
 
+      const camPanels = {
+        w: document.getElementById("camWhite"),
+        b: document.getElementById("camBlack")
+      };
+
       const squareEls = [];
 
       let hands = null;
       let camera = null;
       let animationRunning = false;
-
-      const state = {
-        board: createInitialBoard(),
-        turn: "w",
-        castling: createInitialCastling(),
-        enPassant: null,
-        promotion: null,
-        cameraOn: false,
-        trackingError: "",
-        hoveredSquare: null,
-        validTargets: [],
-        checkSquares: [],
-        gameOver: false,
-        gameOverText: "",
-        drag: {
-          active: false,
-          from: null,
-          piece: null,
-          offsetX: 0,
-          offsetY: 0
-        },
-        tracking: {
-          rawX: null,
-          rawY: null,
-          smoothX: null,
-          smoothY: null,
-          pinchDistance: Infinity,
-          pinch: false,
-          prevPinch: false,
-          handDetected: false,
-          lastSeenTs: 0,
-          normX: null,
-          normY: null,
-          releaseFrames: 0
-        }
-      };
 
       function createOneEuroFilter(minCutoff, beta, dCutoff) {
         const alpha = (cutoff, dt) => 1 / (1 + (1 / (2 * Math.PI * cutoff)) / dt);
@@ -579,8 +1147,89 @@
         };
       }
 
-      const filterX = createOneEuroFilter(FILTER_MIN_CUTOFF, FILTER_BETA, FILTER_D_CUTOFF);
-      const filterY = createOneEuroFilter(FILTER_MIN_CUTOFF, FILTER_BETA, FILTER_D_CUTOFF);
+      // Har bir qo'l (o'yinchi) uchun alohida kuzatuv holati.
+      function createTracker(id, color, cursorId) {
+        return {
+          id,
+          color,
+          cursorEl: document.getElementById(cursorId),
+          rawX: null,
+          rawY: null,
+          smoothX: null,
+          smoothY: null,
+          normX: null,
+          normY: null,
+          prevNorm: null,
+          releaseNorm: null,
+          hovered: null,
+          landmarks: null,
+          resultSeq: 0,
+          pinchDistance: Infinity,
+          pinch: false,
+          prevPinch: false,
+          releaseFrames: 0,
+          handDetected: false,
+          lastSeenTs: -Infinity,
+          filterX: createOneEuroFilter(FILTER_MIN_CUTOFF, FILTER_BETA, FILTER_D_CUTOFF),
+          filterY: createOneEuroFilter(FILTER_MIN_CUTOFF, FILTER_BETA, FILTER_D_CUTOFF)
+        };
+      }
+
+      const trackers = {
+        solo: createTracker("solo", null, "cursorSolo"),
+        w: createTracker("w", "w", "cursorW"),
+        b: createTracker("b", "b", "cursorB")
+      };
+
+      const state = {
+        mode: 1,
+        boardVersion: 0,
+        showShadow: true,
+        // Tezlik o'lchovi: ekran kadrlari va qo'l modeli natijalari soni (sekundiga).
+        perf: { frames: 0, results: 0, since: 0, renderFps: 0, modelFps: 0 },
+        board: createInitialBoard(),
+        turn: "w",
+        castling: createInitialCastling(),
+        enPassant: null,
+        promotion: null,
+        cameraOn: false,
+        trackingError: "",
+        hoveredSquare: null,
+        lastHoverKey: null,
+        validTargets: [],
+        checkSquares: [],
+        gameOver: false,
+        gameOverText: "",
+        drag: {
+          active: false,
+          from: null,
+          piece: null,
+          offsetX: 0,
+          offsetY: 0
+        },
+        // Hozir yurish huquqiga ega bo'lgan qo'l (bir kishilik rejimda doim "solo").
+        tracking: trackers.solo
+      };
+
+      function trackersInUse() {
+        return state.mode === 2 ? [trackers.w, trackers.b] : [trackers.solo];
+      }
+
+      function activeTracker() {
+        return state.mode === 2 ? trackers[state.turn] : trackers.solo;
+      }
+
+      function resetTracker(t) {
+        t.pinch = false;
+        t.prevPinch = false;
+        t.releaseFrames = 0;
+        t.landmarks = null;
+        t.handDetected = false;
+        t.lastSeenTs = -Infinity;
+        t.pinchDistance = Infinity;
+        t.filterX.reset();
+        t.filterY.reset();
+      }
 
       // Kamera kadri 4:3, shuning uchun x ni aspect bo'yicha to'g'rilab, haqiqiy masofani olamiz.
       function landmarkDistance(a, b) {
@@ -590,10 +1239,16 @@
       function updatePinchState(tracking, ratio) {
         if (!tracking.pinch) {
           tracking.releaseFrames = 0;
-          if (ratio < PINCH_ON_RATIO) tracking.pinch = true;
+          if (ratio < PINCH_ON_RATIO) {
+            tracking.pinch = true;
+            tracking.releaseNorm = null;
+          }
           return;
         }
         if (ratio > PINCH_OFF_RATIO) {
+          // Barmoqlar ochila boshlagan paytdagi joy eslab qolinadi: figura aynan shu yerga qo'yiladi,
+          // qo'l ochilayotganda kursor biroz siljisa ham.
+          if (tracking.releaseFrames === 0) tracking.releaseNorm = tracking.prevNorm;
           tracking.releaseFrames += 1;
           if (tracking.releaseFrames >= PINCH_RELEASE_FRAMES) {
             tracking.pinch = false;
@@ -601,6 +1256,7 @@
           }
         } else {
           tracking.releaseFrames = 0;
+          tracking.releaseNorm = null;
         }
       }
 
@@ -642,23 +1298,11 @@
         boardEl.innerHTML = "";
         boardEl.appendChild(frag);
 
-        if (coordsBottomEl) {
-          coordsBottomEl.innerHTML = "";
-          FILES.forEach((file) => {
-            const label = document.createElement("span");
-            label.textContent = file;
-            coordsBottomEl.appendChild(label);
-          });
-        }
-
-        if (coordsLeftEl) {
-          coordsLeftEl.innerHTML = "";
-          for (let row = 0; row < 8; row += 1) {
-            const label = document.createElement("span");
-            label.textContent = String(8 - row);
-            coordsLeftEl.appendChild(label);
-          }
-        }
+        // Ramkadagi harf va raqamlar (to'rt tomonda).
+        document.querySelectorAll(".frame-labels").forEach((box) => {
+          const labels = box.classList.contains("files") ? FILES : ["8", "7", "6", "5", "4", "3", "2", "1"];
+          box.innerHTML = labels.map((l) => "<span>" + l + "</span>").join("");
+        });
       }
 
       function inBounds(row, col) {
@@ -1070,6 +1714,8 @@
         state.promotion = null;
         if (option) {
           commitMove(promo.from, promo.to, option.type);
+        } else {
+          sfx.cancel();
         }
       }
 
@@ -1093,6 +1739,7 @@
         const centerY = (row + 0.5) * cell;
         state.drag.offsetX = centerX - state.tracking.smoothX;
         state.drag.offsetY = centerY - state.tracking.smoothY;
+        sfx.grab();
       }
 
       function cancelGrab() {
@@ -1123,18 +1770,36 @@
 
       function commitMove(from, to, promoType = "Q") {
         const movingPiece = state.board[from.row][from.col];
+        const isCapture = Boolean(state.board[to.row][to.col]) || Boolean(to.enPassant);
+        const isPromotion = isPromotionMove(movingPiece, to);
         state.board = applyMoveOnBoard(state.board, from, to, promoType);
+        state.boardVersion += 1;
         updateCastlingRights(from, to, movingPiece);
         state.enPassant = (pieceType(movingPiece) === "P" && Math.abs(to.row - from.row) === 2)
           ? { row: (from.row + to.row) / 2, col: from.col }
           : null;
         switchTurn();
         updateGameStateFlags();
+        playMoveSound({ isCapture, isPromotion, isCastle: Boolean(to.castle) });
+      }
+
+      // Har xil holat uchun har xil ovoz: o'yin tugashi > shoh > olish/rokirovka/oddiy yurish.
+      function playMoveSound({ isCapture, isPromotion, isCastle }) {
+        if (isCapture) sfx.capture();
+        else if (isCastle) sfx.castle();
+        else sfx.move();
+        if (isPromotion) sfx.promote();
+        if (state.gameOver) {
+          sfx.gameOver(/Shox-mat/.test(state.gameOverText));
+        } else if (state.checkSquares.length > 0) {
+          sfx.check();
+        }
       }
 
       function resetGame() {
         cancelGrab();
         state.board = createInitialBoard();
+        state.boardVersion += 1;
         state.turn = "w";
         state.castling = createInitialCastling();
         state.enPassant = null;
@@ -1142,6 +1807,25 @@
         updateGameStateFlags();
         renderBoard();
         updateStatusLine();
+      }
+
+      // Figura ushlanganda: kursor qonuniy katak markaziga yetarlicha yaqin bo'lsa — o'sha katak,
+      // aks holda kursor ostidagi katak.
+      function snapToTarget(x, y) {
+        const plain = cursorToSquare(x, y);
+        if (!state.drag.active || state.validTargets.length === 0) return plain;
+        if (findTarget(plain.row, plain.col, state.validTargets)) return plain;
+        const cell = boardSizePx() / 8;
+        let best = null;
+        let bestDist = Infinity;
+        state.validTargets.forEach((m) => {
+          const d = Math.hypot((m.col + 0.5) * cell - x, (m.row + 0.5) * cell - y);
+          if (d < bestDist) {
+            bestDist = d;
+            best = m;
+          }
+        });
+        return (best && bestDist <= SNAP_RADIUS_CELLS * cell) ? { row: best.row, col: best.col } : plain;
       }
 
       function dropGrab() {
@@ -1157,87 +1841,225 @@
 
         const from = state.drag.from;
         const piece = state.drag.piece;
-        const cursorSq = cursorToSquare(state.tracking.smoothX, state.tracking.smoothY);
+        // Barmoqlar ochila boshlagan joy (bo'lsa), aks holda hozirgi kursor joyi.
+        const size = boardSizePx();
+        const anchor = state.tracking.releaseNorm;
+        const dropX = anchor ? clamp(anchor.x * size, 0, size - 1) : state.tracking.smoothX;
+        const dropY = anchor ? clamp(anchor.y * size, 0, size - 1) : state.tracking.smoothY;
+        state.tracking.releaseNorm = null;
+        const cursorSq = snapToTarget(dropX, dropY);
         const move = findTarget(cursorSq.row, cursorSq.col, state.validTargets);
 
         cancelGrab();
 
-        if (!move) return;
+        if (!move) {
+          // Noto'g'ri katakka qo'yildi — figura joyiga qaytadi.
+          sfx.cancel();
+          return;
+        }
         if (isPromotionMove(piece, move)) {
           // Figura tanlanmaguncha yurish bajarilmaydi.
           state.promotion = { from, to: move, color: pieceColor(piece) };
+          sfx.promoteAsk();
           return;
         }
         commitMove(from, move);
       }
 
+      function colorName(color) {
+        return color === "w" ? "Oq" : "Qora";
+      }
+
       function updateStatusLine() {
-        const handText = state.tracking.handDetected ? "aniqlandi" : "aniqlanmadi";
-        const pinchText = state.tracking.pinch ? "BOR" : "YO‘Q";
         const cameraText = state.cameraOn ? "YOQILDI" : "O‘CHIQ";
-        let text = "Kamera: " + cameraText + " | Qo‘l: " + handText + " | Chimchish: " + pinchText;
+        let text;
+        if (state.mode === 2) {
+          const part = (t) => colorName(t.color) + ": " + (t.handDetected ? (t.pinch ? "ushlab turibdi" : "qo‘l bor") : "qo‘l yo‘q");
+          text = "Kamera: " + cameraText + " | " + part(trackers.w) + " | " + part(trackers.b);
+        } else {
+          const t = trackers.solo;
+          text = "Kamera: " + cameraText + " | Qo‘l: " + (t.handDetected ? "aniqlandi" : "aniqlanmadi") + " | Chimchish: " + (t.pinch ? "BOR" : "YO‘Q");
+        }
         if (state.promotion) {
           text = "Piyoda qaysi figuraga aylansin? Kerakli figurani chimchib tanlang (boshqa joy — bekor qilish).";
         } else if (state.trackingError) {
           text += " | Xato: " + state.trackingError;
         }
         setText(statusLine, text);
-        setText(turnText, "Navbat: " + (state.turn === "w" ? "Oq" : "Qora"));
+        setText(turnText, "Navbat: " + colorName(state.turn));
+        turnBadge.dataset.turn = state.turn;
+
+        if (state.mode === 2) {
+          ["w", "b"].forEach((color) => {
+            const t = trackers[color];
+            const panel = camPanels[color];
+            panel.classList.toggle("active", state.turn === color && !state.gameOver);
+            const statusEl = panel.querySelector(".cam-status");
+            const want = color === "w" ? "O‘ng qo‘lingizni ko‘rsating" : "Chap qo‘lingizni ko‘rsating";
+            setText(statusEl, t.handDetected ? (t.pinch ? "Ushlab turibdi" : "Qo‘l aniqlandi") : want);
+          });
+        }
       }
 
       function updateDebugPanel() {
-        const t = state.tracking;
+        if (debugPanel.classList.contains("hidden")) return;
         const fmt = (v, d = 2) => (typeof v === "number" && Number.isFinite(v)) ? v.toFixed(d) : "-";
-        const distText = Number.isFinite(t.pinchDistance) ? t.pinchDistance.toFixed(3) : "-";
-
-        setText(debugText, [
-          "Qo‘l aniqlandi: " + String(t.handDetected),
-          "xomX/xomY: " + fmt(t.rawX, 1) + " / " + fmt(t.rawY, 1),
-          "silliqX/silliqY: " + fmt(t.smoothX, 1) + " / " + fmt(t.smoothY, 1),
-          "chimchish nisbati: " + distText + " (yoqish < " + PINCH_ON_RATIO + ", o‘chirish > " + PINCH_OFF_RATIO + ")",
-          "chimchish holati: " + String(t.pinch),
-          "ustidagi katak: " + (state.hoveredSquare ? FILES[state.hoveredSquare.col] + (8 - state.hoveredSquare.row) : "-")
-        ].join("\n"));
+        const lines = [
+          "Rejim: " + state.mode + " kishi",
+          "Ekran: " + fmt(state.perf.renderFps, 0) + " fps | Qo‘l modeli: " + fmt(state.perf.modelFps, 0) + " fps",
+          "(qo‘l modeli 20 fps dan past bo‘lsa — kuzatuv sekinlashadi)"
+        ];
+        trackersInUse().forEach((t) => {
+          lines.push(
+            "",
+            "[" + (t.color ? colorName(t.color) : "Qo‘l") + "]",
+            "aniqlandi: " + String(t.handDetected),
+            "xomX/xomY: " + fmt(t.rawX, 1) + " / " + fmt(t.rawY, 1),
+            "silliqX/silliqY: " + fmt(t.smoothX, 1) + " / " + fmt(t.smoothY, 1),
+            "chimchish nisbati: " + fmt(t.pinchDistance, 3) + " (yoqish < " + PINCH_ON_RATIO + ", o‘chirish > " + PINCH_OFF_RATIO + ")",
+            "chimchish: " + String(t.pinch),
+            "katak: " + (t.hovered ? FILES[t.hovered.col] + (8 - t.hovered.row) : "-")
+          );
+        });
+        if (state.mode === 2) lines.push("", "Oxirgi qo‘l belgilari: " + (state.lastHandLabels || "-"));
+        setText(debugText, lines.join("\n"));
       }
 
       function updateCursorAndHover(nowTs) {
-        const t = state.tracking;
-
-        // Figura ushlanganda qo'l bir lahza yo'qolsa ham figura tushib ketmasin.
-        const lostAfter = state.drag.active ? HAND_LOST_DRAGGING_MS : HAND_LOST_MS;
-        t.handDetected = (nowTs - t.lastSeenTs) < lostAfter;
-        if (!t.handDetected) {
-          t.pinch = false;
-          t.releaseFrames = 0;
-        }
-
         const size = boardSizePx();
-        if (size <= 0) return;
+        const active = state.tracking;
 
-        if (t.normX != null && t.normY != null) {
-          // Filtrlangan qiymat [0..1] da saqlanadi, shuning uchun oyna o'lchami o'zgarsa ham to'g'ri ishlaydi.
-          t.smoothX = clamp(t.normX * size, 0, size - 1);
-          t.smoothY = clamp(t.normY * size, 0, size - 1);
-          state.hoveredSquare = cursorToSquare(t.smoothX, t.smoothY);
+        trackersInUse().forEach((t) => {
+          // Figura ushlanganda qo'l bir lahza yo'qolsa ham figura tushib ketmasin.
+          const lostAfter = (t === active && state.drag.active) ? HAND_LOST_DRAGGING_MS : HAND_LOST_MS;
+          t.handDetected = (nowTs - t.lastSeenTs) < lostAfter;
+          if (!t.handDetected) {
+            t.pinch = false;
+            t.releaseFrames = 0;
+          }
 
-          cursorEl.style.transform = "translate(" + t.smoothX + "px, " + t.smoothY + "px)" + (t.pinch ? " scale(0.85)" : "");
+          if (size > 0 && t.normX != null && t.normY != null) {
+            // Filtrlangan qiymat [0..1] da saqlanadi, shuning uchun oyna o'lchami o'zgarsa ham to'g'ri ishlaydi.
+            t.smoothX = clamp(t.normX * size, 0, size - 1);
+            t.smoothY = clamp(t.normY * size, 0, size - 1);
+            t.hovered = cursorToSquare(t.smoothX, t.smoothY);
+            t.cursorEl.style.transform = "translate(" + t.smoothX + "px, " + t.smoothY + "px)" + (t.pinch ? " scale(0.85)" : "");
+          }
+
+          t.cursorEl.classList.toggle("pinch", t.pinch);
+          t.cursorEl.classList.toggle("faded", !t.handDetected);
+          t.cursorEl.classList.toggle("inactive", state.mode === 2 && t !== active);
+        });
+
+        // Ushlanganda "magnit": yoritilgan katak figura aslida tushadigan katak bilan bir xil bo'ladi.
+        state.hoveredSquare = (active.smoothX != null && active.handDetected)
+          ? snapToTarget(active.smoothX, active.smoothY)
+          : null;
+
+        // Yoritish alohida qatlam bo'lib, transform bilan siljiydi: kataklar va figuralar qayta chizilmaydi.
+        const hoverKey = state.hoveredSquare ? moveKey(state.hoveredSquare.row, state.hoveredSquare.col) : null;
+        if (hoverKey !== state.lastHoverKey) {
+          state.lastHoverKey = hoverKey;
+          if (state.hoveredSquare) {
+            hoverMarkEl.style.transform = "translate(" + (state.hoveredSquare.col * 100) + "%, " + (state.hoveredSquare.row * 100) + "%)";
+            hoverMarkEl.style.display = "block";
+          } else {
+            hoverMarkEl.style.display = "none";
+          }
+          // Ushlangan figura yangi qonuniy katak ustiga kelganda yengil "tik" ovozi.
+          if (state.drag.active && state.hoveredSquare && findTarget(state.hoveredSquare.row, state.hoveredSquare.col, state.validTargets)) {
+            sfx.tick();
+          }
         }
 
-        cursorEl.classList.toggle("pinch", t.pinch);
-        cursorEl.classList.toggle("faded", !t.handDetected);
-
-        if (state.drag.active && state.drag.piece && t.smoothX != null && t.smoothY != null) {
+        if (state.drag.active && state.drag.piece && active.smoothX != null && active.smoothY != null) {
+          const pieceSize = Math.round((size / 8) * 0.95) + "px";
           dragPieceEl.style.display = "block";
-          dragPieceEl.style.transform = "translate(" + (t.smoothX + state.drag.offsetX) + "px, " + (t.smoothY + state.drag.offsetY) + "px) translate(-50%, -50%)";
-          setText(dragPieceEl, PIECE_SYMBOLS[state.drag.piece] || "");
+          if (dragPieceEl.style.width !== pieceSize) {
+            dragPieceEl.style.width = pieceSize;
+            dragPieceEl.style.height = pieceSize;
+          }
+          dragPieceEl.style.transform = "translate(" + (active.smoothX + state.drag.offsetX) + "px, " + (active.smoothY + state.drag.offsetY) + "px) translate(-50%, -50%)";
+          setPiece(dragPieceEl, state.drag.piece);
         } else {
           dragPieceEl.style.display = "none";
-          setText(dragPieceEl, "");
+          setPiece(dragPieceEl, null);
         }
       }
 
+      // Taxta ustida kursor atrofida qo'l skeletining yarim shaffof "soyasi".
+      // Unumdorlik uchun: canvas 1x o'lchamda (Retina'da ham), va faqat qo'l holati o'zgarganda qayta chiziladi.
+      // Ekran sekundiga 60–120 marta yangilanadi, qo'l natijasi esa ~30 marta keladi.
+      let shadowSignature = "";
+
+      function drawHandShadows() {
+        const size = boardSizePx();
+        if (size <= 0) return;
+
+        const visible = state.showShadow
+          ? trackersInUse().filter((t) => t.handDetected && t.landmarks && t.smoothX != null)
+          : [];
+        const signature = visible.length === 0 ? "" : Math.round(size) + "|" + (state.tracking.id) + "|" + visible
+          .map((t) => t.id + ":" + t.resultSeq + ":" + Math.round(t.smoothX) + "," + Math.round(t.smoothY))
+          .join("|");
+        if (signature === shadowSignature) return;
+        shadowSignature = signature;
+
+        // Soya yumshoq bo'lgani uchun canvas yarim o'lchamda chiziladi (4 baravar kam piksel).
+        const px = Math.round(size / 2);
+        if (shadowCanvas.width !== px || shadowCanvas.height !== px) {
+          shadowCanvas.width = px;
+          shadowCanvas.height = px;
+        }
+        shadowCtx.setTransform(0.5, 0, 0, 0.5, 0, 0);
+        shadowCtx.clearRect(0, 0, size, size);
+
+        const cell = size / 8;
+        const active = state.tracking;
+
+        visible.forEach((t) => {
+          const lm = t.landmarks;
+
+          const palm = landmarkDistance(lm[0], lm[9]);
+          if (palm < 1e-6) return;
+          // Kaft uzunligi taxtada ~1.15 katak bo'ladi; barmoq uchlari o'rtasi kursorga to'g'ri keladi.
+          const scale = (cell * 1.15) / palm;
+          const ox = (lm[4].x + lm[8].x) / 2;
+          const oy = (lm[4].y + lm[8].y) / 2;
+          const pts = lm.map((p) => ({
+            x: t.smoothX - (p.x - ox) * CAMERA_ASPECT * scale,
+            y: t.smoothY + (p.y - oy) * scale
+          }));
+
+          const dark = t.color === "b";
+          shadowCtx.globalAlpha = (state.mode === 2 && t !== active) ? 0.3 : 0.75;
+
+          // Kaft
+          shadowCtx.beginPath();
+          PALM_POINTS.forEach((i, k) => (k === 0 ? shadowCtx.moveTo(pts[i].x, pts[i].y) : shadowCtx.lineTo(pts[i].x, pts[i].y)));
+          shadowCtx.closePath();
+          shadowCtx.fillStyle = dark ? "rgba(20, 20, 20, 0.28)" : "rgba(255, 255, 255, 0.3)";
+          shadowCtx.fill();
+
+          // Barmoqlar: avval kontur, keyin asosiy chiziq.
+          shadowCtx.lineCap = "round";
+          shadowCtx.lineJoin = "round";
+          [[cell * 0.15, dark ? "rgba(255, 255, 255, 0.35)" : "rgba(0, 0, 0, 0.3)"],
+           [cell * 0.1, dark ? "rgba(25, 25, 25, 0.75)" : "rgba(255, 255, 255, 0.8)"]].forEach(([width, color]) => {
+            shadowCtx.lineWidth = width;
+            shadowCtx.strokeStyle = color;
+            shadowCtx.beginPath();
+            HAND_LINKS.forEach(([a, b]) => {
+              shadowCtx.moveTo(pts[a].x, pts[a].y);
+              shadowCtx.lineTo(pts[b].x, pts[b].y);
+            });
+            shadowCtx.stroke();
+          });
+        });
+        shadowCtx.globalAlpha = 1;
+      }
+
       function renderBoard() {
-        const hoveredKey = state.hoveredSquare ? moveKey(state.hoveredSquare.row, state.hoveredSquare.col) : null;
         const validSet = new Set(state.validTargets.map((m) => moveKey(m.row, m.col)));
         const checkSet = new Set(state.checkSquares);
         const promoMap = new Map();
@@ -1253,105 +2075,185 @@
 
           const isOrigin = Boolean(originSq && originSq.row === row && originSq.col === col);
           const hiddenByDrag = state.drag.active && isOrigin;
-          // Matn faqat o'zgarganda yoziladi: har kadrda 64 ta katakni qayta yozish sekinlashtiradi.
           if (promoOption) {
-            setText(pieceSpan, PIECE_SYMBOLS[promoOption.piece]);
+            setPiece(pieceSpan, promoOption.piece);
           } else {
-            setText(pieceSpan, (piece && !hiddenByDrag) ? PIECE_SYMBOLS[piece] : "");
+            setPiece(pieceSpan, (piece && !hiddenByDrag) ? piece : null);
           }
 
           sq.classList.toggle("promo-option", Boolean(promoOption));
-          sq.classList.toggle("hovered", hoveredKey === key);
           sq.classList.toggle("grabbed-origin", isOrigin);
           sq.classList.toggle("valid-target", validSet.has(key));
           sq.classList.toggle("in-check", checkSet.has(key));
         });
       }
 
-      function onHandResults(results) {
-        // Kamera tasviri <video> da allaqachon ko'rinadi, canvasga faqat qo'l skeleti chiziladi.
-        handCtx.clearRect(0, 0, handCanvas.width, handCanvas.height);
+      // MediaPipe belgisi -> odamning haqiqiy qo'li ("left" / "right").
+      function handLabel(handedness) {
+        if (!handedness) return null;
+        const label = String(handedness.label || handedness.categoryName || "").toLowerCase();
+        if (label !== "left" && label !== "right") return null;
+        if (!HANDEDNESS_SWAPPED) return label;
+        return label === "left" ? "right" : "left";
+      }
 
-        const t = state.tracking;
-        const landmarks = results.multiHandLandmarks && results.multiHandLandmarks[0];
-        if (!landmarks) {
-          t.pinchDistance = Infinity;
-          return;
+      // Ikki kishilik rejim: qaysi qo'l qaysi o'yinchiniki. Oq — o'ng qo'l, qora — chap qo'l.
+      // Ikkala qo'l bir xil aniqlansa yoki belgi bo'lmasa, kadrdagi joylashuvga qaraladi
+      // (ekranning o'ng yarmi — oq, chap yarmi — qora).
+      function assignHandsToPlayers(results) {
+        const list = (results.multiHandLandmarks || []).map((lm, i) => {
+          const label = handLabel(results.multiHandedness && results.multiHandedness[i]);
+          const rawX = (lm[4].x + lm[8].x) / 2;
+          return { lm, label, rawX, color: label === "right" ? "w" : (label === "left" ? "b" : null) };
+        });
+        state.lastHandLabels = list.map((h) => (h.label || "?") + "→" + (h.color ? colorName(h.color) : "?")).join(", ");
+
+        const bySide = (h) => (h.rawX < 0.5 ? "w" : "b");
+        const out = { w: null, b: null };
+        if (list.length === 1) {
+          const h = list[0];
+          out[h.color || bySide(h)] = h.lm;
+        } else if (list.length >= 2) {
+          const [h1, h2] = list;
+          if (h1.color && h2.color && h1.color !== h2.color) {
+            out[h1.color] = h1.lm;
+            out[h2.color] = h2.lm;
+          } else {
+            const [right, left] = h1.rawX < h2.rawX ? [h1, h2] : [h2, h1];
+            out.w = right.lm;
+            out.b = left.lm;
+          }
         }
+        return out;
+      }
 
-        const now = performance.now();
+      function processHand(t, landmarks, now) {
         if (now - t.lastSeenTs > HAND_LOST_MS) {
           // Qo'l qayta paydo bo'ldi: eski holatdan "suzib kelmasligi" uchun filtrni boshidan boshlaymiz.
-          filterX.reset();
-          filterY.reset();
+          t.filterX.reset();
+          t.filterY.reset();
         }
         t.lastSeenTs = now;
+        t.landmarks = landmarks;
+        t.resultSeq += 1;
 
-        const wrist = landmarks[0];
         const thumbTip = landmarks[4];
         const indexTip = landmarks[8];
-        const middleMcp = landmarks[9];
 
-        // Kursor nuqtasi — bosh va ko'rsatkich barmoq uchlari o'rtasi. Chimchilaganda barmoqlar
-        // bir-biriga qarab yaqinlashadi, o'rtasi esa deyarli joyidan qimirlamaydi, shuning uchun
-        // ushlash va tashlash paytida kursor sakramaydi.
+        // Kursor nuqtasi — bosh va ko'rsatkich barmoq uchlari o'rtasi: chimchilaganda ham joyidan qimirlamaydi.
         const pointX = (thumbTip.x + indexTip.x) / 2;
         const pointY = (thumbTip.y + indexTip.y) / 2;
 
-        // Kamera koordinatalarini [0..1] taxta koordinatalariga o'tkazamiz (ko'zgu ko'rinishida),
-        // kichraytirilgan diapazon kichik qo'l harakati bilan butun taxtani qamrab olishga imkon beradi.
-        const mappedX = 1 - mapNormalizedToBoard(pointX, INPUT_CENTER_X, INPUT_RANGE_X);
+        // Kamera koordinatalarini [0..1] taxta koordinatalariga o'tkazamiz (ko'zgu ko'rinishida).
+        const centerX = t.color ? DUO_CENTER_X[t.color] : SOLO_CENTER_X;
+        const rangeX = t.color ? DUO_RANGE_X : SOLO_RANGE_X;
+        const mappedX = 1 - mapNormalizedToBoard(pointX, centerX, rangeX);
         const mappedY = mapNormalizedToBoard(pointY, INPUT_CENTER_Y, INPUT_RANGE_Y);
-        t.normX = filterX.filter(mappedX, now);
-        t.normY = filterY.filter(mappedY, now);
+        t.prevNorm = t.normX != null ? { x: t.normX, y: t.normY } : null;
+        t.normX = t.filterX.filter(mappedX, now);
+        t.normY = t.filterY.filter(mappedY, now);
 
         const size = boardSizePx();
         t.rawX = mappedX * size;
         t.rawY = mappedY * size;
 
         // Chimchish: uchlar masofasi kaft uzunligiga (bilak -> o'rta barmoq asosi) nisbatan.
-        const handScale = landmarkDistance(wrist, middleMcp);
+        const handScale = landmarkDistance(landmarks[0], landmarks[9]);
         const ratio = handScale > 1e-6 ? landmarkDistance(thumbTip, indexTip) / handScale : Infinity;
         t.pinchDistance = ratio;
         updatePinchState(t, ratio);
-
-        if (window.drawConnectors && window.drawLandmarks && window.HAND_CONNECTIONS) {
-          drawConnectors(handCtx, landmarks, HAND_CONNECTIONS, { color: "#00ff85", lineWidth: 2 });
-          drawLandmarks(handCtx, landmarks, { color: "#ff2d55", radius: 2, lineWidth: 1 });
-        }
       }
 
-      function updateInteractionTransitions() {
-        const pinch = state.tracking.pinch;
-        const prev = state.tracking.prevPinch;
+      function drawSkeleton(ctx, pts, lineColor, dotColor) {
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = lineColor;
+        ctx.beginPath();
+        HAND_LINKS.forEach(([a, b]) => {
+          ctx.moveTo(pts[a].x, pts[a].y);
+          ctx.lineTo(pts[b].x, pts[b].y);
+        });
+        ctx.stroke();
+        ctx.fillStyle = dotColor;
+        pts.forEach((p) => {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
 
-        if (state.gameOver) {
-          if (state.drag.active) {
-            cancelGrab();
-          }
-          state.tracking.prevPinch = pinch;
+      function onHandResults(results) {
+        const now = performance.now();
+        state.perf.results += 1;
+
+        if (state.mode === 2) {
+          const assigned = assignHandsToPlayers(results);
+          ["w", "b"].forEach((color) => {
+            const canvas = camPanels[color].querySelector(".cam-canvas");
+            const ctx = canvas.getContext("2d");
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const lm = assigned[color];
+            if (!lm) return;
+            processHand(trackers[color], lm, now);
+            // Oynada kadrning ko'zgulangan yarmi ko'rinadi: qora — chap yarmi, oq — o'ng yarmi.
+            const pts = lm.map((p) => {
+              const mirroredX = 1 - p.x;
+              const localX = color === "b" ? mirroredX * 2 : (mirroredX - 0.5) * 2;
+              return { x: localX * canvas.width, y: p.y * canvas.height };
+            });
+            drawSkeleton(ctx, pts, color === "w" ? "#00ff85" : "#ffb000", "#ff2d55");
+          });
           return;
         }
 
-        if (pinch && !prev) {
-          if (state.promotion) {
-            choosePromotionAtCursor();
-          } else {
-            startGrab();
-          }
+        // Bir kishilik rejim: kichik oynaga skelet chiziladi (canvas CSS orqali ko'zgulangan).
+        handCtx.clearRect(0, 0, handCanvas.width, handCanvas.height);
+        const landmarks = results.multiHandLandmarks && results.multiHandLandmarks[0];
+        if (!landmarks) {
+          trackers.solo.pinchDistance = Infinity;
+          return;
         }
+        processHand(trackers.solo, landmarks, now);
+        const pts = landmarks.map((p) => ({ x: p.x * handCanvas.width, y: p.y * handCanvas.height }));
+        drawSkeleton(handCtx, pts, "#00ff85", "#ff2d55");
+      }
 
-        if (!pinch && prev) {
-          if (state.drag.active) {
-            if (state.tracking.handDetected) {
+      function updateInteractionTransitions() {
+        const t = state.tracking;
+        const pinch = t.pinch;
+        const prev = t.prevPinch;
+
+        if (state.gameOver) {
+          if (state.drag.active) cancelGrab();
+        } else {
+          if (pinch && !prev) {
+            if (state.promotion) {
+              choosePromotionAtCursor();
+            } else {
+              startGrab();
+            }
+          }
+
+          if (!pinch && prev && state.drag.active) {
+            if (t.handDetected) {
               dropGrab();
             } else {
               cancelGrab();
+              sfx.cancel();
             }
           }
         }
 
-        state.tracking.prevPinch = pinch;
+        trackersInUse().forEach((tr) => { tr.prevPinch = tr.pinch; });
+      }
+
+      let lastUiKey = "";
+      let lastDebugTs = 0;
+
+      function uiStateKey() {
+        const parts = [state.mode, state.turn, state.boardVersion, state.drag.active, state.promotion ? 1 : 0,
+          state.gameOver, state.cameraOn, state.trackingError, state.showShadow];
+        trackersInUse().forEach((t) => parts.push(t.resultSeq, t.handDetected, t.pinch));
+        return parts.join("|");
       }
 
       function animationLoop(ts) {
@@ -1360,17 +2262,89 @@
           return;
         }
 
+        const perf = state.perf;
+        perf.frames += 1;
+        if (ts - perf.since >= 1000) {
+          const secs = (ts - perf.since) / 1000;
+          perf.renderFps = perf.frames / secs;
+          perf.modelFps = perf.results / secs;
+          perf.frames = 0;
+          perf.results = 0;
+          perf.since = ts;
+        }
+
+        state.tracking = activeTracker();
         updateCursorAndHover(ts);
         updateInteractionTransitions();
-        renderBoard();
-        updateStatusLine();
-        updateDebugPanel();
+
+        // Ekran 60–120 Hz da yangilanadi, qo'l natijasi esa ~30 marta keladi. Taxta, soya va matnlar
+        // faqat biror narsa o'zgarganda qayta chiziladi — qo'l modeliga ko'proq vaqt qoladi.
+        const key = uiStateKey();
+        if (key !== lastUiKey) {
+          lastUiKey = key;
+          drawHandShadows();
+          renderBoard();
+          updateStatusLine();
+        }
+        if (ts - lastDebugTs > 250) {
+          lastDebugTs = ts;
+          updateDebugPanel();
+        }
 
         requestAnimationFrame(animationLoop);
       }
 
+      function setMode(mode) {
+        state.mode = mode === 2 ? 2 : 1;
+        document.body.dataset.mode = String(state.mode);
+        cancelGrab();
+        Object.values(trackers).forEach(resetTracker);
+        state.tracking = activeTracker();
+        state.hoveredSquare = null;
+        state.lastHoverKey = undefined;
+
+        trackers.solo.cursorEl.classList.toggle("hidden", state.mode !== 1);
+        trackers.w.cursorEl.classList.toggle("hidden", state.mode !== 2);
+        trackers.b.cursorEl.classList.toggle("hidden", state.mode !== 2);
+        handCtx.clearRect(0, 0, handCanvas.width, handCanvas.height);
+
+        document.querySelectorAll("[data-mode]").forEach((btn) => {
+          if (btn === document.body) return;
+          const selected = Number(btn.dataset.mode) === state.mode;
+          btn.classList.toggle("selected", selected);
+          if (btn.hasAttribute("aria-checked")) btn.setAttribute("aria-checked", String(selected));
+        });
+
+        if (hands) hands.setOptions({ maxNumHands: state.mode });
+        if (state.cameraOn) attachPanelVideos();
+        camPanels.w.querySelector(".cam-canvas").getContext("2d").clearRect(0, 0, 320, 480);
+        camPanels.b.querySelector(".cam-canvas").getContext("2d").clearRect(0, 0, 320, 480);
+        updateStatusLine();
+      }
+
+      // Ikki kishilik oynalar asosiy kamera oqimini ko'rsatadi (kamera faqat bir marta ochiladi).
+      // Bir kishilik rejimda ular uziladi, aks holda yashirin videolar ham orqada ishlab, kompyuterni yuklaydi.
+      function attachPanelVideos() {
+        const stream = state.mode === 2 ? webcamEl.srcObject : null;
+        document.querySelectorAll(".cam-video").forEach((video) => {
+          if (!stream) {
+            if (video.srcObject) {
+              video.pause();
+              video.srcObject = null;
+            }
+            return;
+          }
+          if (video.srcObject !== stream) {
+            video.srcObject = stream;
+            const p = video.play();
+            if (p && p.catch) p.catch(() => {});
+          }
+        });
+      }
+
       async function enableCamera() {
         startError.textContent = "";
+        sfx.unlock();
 
         if (!window.Hands || !window.Camera) {
           startError.textContent = "MediaPipe yuklanmadi. Iltimos, internet aloqasini tekshirib, sahifani qayta yuklang.";
@@ -1385,7 +2359,7 @@
           });
 
           hands.setOptions({
-            maxNumHands: 1,
+            maxNumHands: state.mode,
             // 1 = to'liq model: qo'lni aniqroq topadi va barmoq nuqtalari kamroq titraydi.
             modelComplexity: 1,
             minDetectionConfidence: 0.6,
@@ -1411,6 +2385,7 @@
           await camera.start();
 
           state.cameraOn = true;
+          attachPanelVideos();
           startScreen.classList.add("hidden");
           gameScreen.classList.remove("hidden");
           videoOverlay.classList.remove("hidden");
@@ -1444,14 +2419,47 @@
         return "Kameraga ulanish amalga oshmadi" + detail + ".";
       }
 
+      function toggleSound() {
+        sfx.setEnabled(!sfx.isEnabled());
+        soundBtn.textContent = sfx.isEnabled() ? "🔊" : "🔇";
+        soundBtn.classList.toggle("off", !sfx.isEnabled());
+        if (sfx.isEnabled()) sfx.grab();
+      }
+
+      function toggleShadow() {
+        state.showShadow = !state.showShadow;
+        shadowBtn.classList.toggle("off", !state.showShadow);
+        drawHandShadows();
+      }
+
+      function toggleDebug() {
+        const show = debugPanel.classList.contains("hidden");
+        debugPanel.classList.toggle("hidden", !show);
+        debugBtn.classList.toggle("off", !show);
+        if (show) updateDebugPanel();
+      }
+
       function boot() {
         initBoardDom();
+        setMode(1);
         updateGameStateFlags();
         renderBoard();
         updateStatusLine();
-        updateDebugPanel();
         enableCameraBtn.addEventListener("click", enableCamera);
         newGameBtn.addEventListener("click", resetGame);
+        soundBtn.addEventListener("click", toggleSound);
+        debugBtn.addEventListener("click", toggleDebug);
+        shadowBtn.addEventListener("click", toggleShadow);
+        document.querySelectorAll("button[data-mode]").forEach((btn) => {
+          btn.addEventListener("click", () => setMode(Number(btn.dataset.mode)));
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+          const key = (e.key || "").toLowerCase();
+          if (key === "d") toggleDebug();
+          if (key === "m") toggleSound();
+          if (key === "s") toggleShadow();
+        });
       }
 
       boot();

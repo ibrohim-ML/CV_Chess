@@ -29,6 +29,12 @@ CV Chess is a browser-based chess game that uses **MediaPipe Hands** to track yo
 - **Responsive** — works on desktop and tablet browsers
 - **No build step** — pure HTML, CSS, and JavaScript; MediaPipe is loaded from a CDN (internet required)
 - **New game** — restart at any time with the "Yangi o‘yin" button
+- **1 or 2 players** — choose on the start screen or switch in the top bar. In 2-player mode White uses the right hand (stands on the right), Black the left hand (stands on the left); each player gets their own camera window
+- **Wooden sound feedback** — a synthesized wood-on-wood "tock" when a piece is placed, a double knock for captures and castling, soft wooden notes for check and game end (toggle with `M`)
+- **Hand shadow** — a translucent skeleton of your hand follows the cursor on the board
+- **Magnetic drop** — the piece lands where your fingers started to open, and snaps to a nearby legal square if released on its edge
+- **Classic tournament look** — Staunton-style SVG pieces (same on every OS), wooden board with a walnut frame, coordinates on the frame on all four sides
+- **Focus layout** — board fits the screen; debug panel hidden, toggle with `D`
 
 ---
 
@@ -93,7 +99,7 @@ The game runs a `requestAnimationFrame` loop that:
 1. Reads the latest hand landmarks from MediaPipe
 2. Maps normalized coordinates to board-local pixel space
 3. Applies a One Euro filter (low jitter when still, low lag when moving)
-4. Detects pinch relative to hand size (tip distance / palm length: ON < 0.22, OFF > 0.34), so it works at any distance from the camera; release must hold for 2 frames
+4. Detects pinch relative to hand size (tip distance / palm length: ON < 0.25, OFF > 0.36), so it works at any distance from the camera; release must hold for 2 frames
 5. Computes legal moves using a full chess engine (pseudo-legal → king-safe filter)
 6. Renders the board, cursor, drag ghost, and UI overlays
 
@@ -154,6 +160,12 @@ CV Chess — bu **MediaPipe Hands** yordamida barmoqlaringizni real vaqtda kuzat
 - **Responsiv** — desktop va planshet brauzerlarida ishlaydi
 - **Build kerak emas** — sof HTML, CSS va JavaScript; MediaPipe CDN dan yuklanadi (internet kerak)
 - **Yangi o'yin** — "Yangi o‘yin" tugmasi bilan istalgan payt qaytadan boshlash
+- **1 yoki 2 kishi** — boshlang'ich ekranda tanlanadi yoki yuqori paneldan almashtiriladi. 2 kishilik rejimda oq — o'ng qo'l (o'ngda turadi), qora — chap qo'l (chapda turadi); har bir o'yinchiga alohida kamera oynasi
+- **Yog'och ovozlar** — dona taxtaga qo'yilganda yog'ochning "tiq" ovozi, olish va rokirovkada ikki marta urilish, shoh va o'yin tugashida yumshoq yog'och ohanglar (`M` — yoqish/o'chirish)
+- **Qo'l soyasi** — taxta ustida kursor bilan birga qo'lingizning yarim shaffof skeleti harakatlanadi
+- **Magnitli qo'yish** — figura barmoqlar ochila boshlagan joyga tushadi, katak chetida qo'yilsa yaqindagi qonuniy katakka tortiladi
+- **Klassik musobaqa ko'rinishi** — Staunton uslubidagi SVG figuralar (har qanday tizimda bir xil), yong'oq ramkali yog'och taxta, harf va raqamlar ramkada, to'rt tomonda
+- **Fokus ko'rinishi** — taxta ekranga sig'adi; nosozlik paneli yashirin, `D` bilan ochiladi
 
 ---
 
@@ -218,7 +230,7 @@ O'yin `requestAnimationFrame` orqali doimiy siklda ishlaydi:
 1. MediaPipe dan oxirgi qo'l nuqtalarini oladi
 2. Normalizatsiyalangan koordinatalarni taxta piksellariga moslashtiradi
 3. One Euro filtri qo'llaydi (qo'l tinch turganda titramaydi, tez harakatda kechikmaydi)
-4. Chimchishni qo'l o'lchamiga nisbatan aniqlaydi (uchlar masofasi / kaft uzunligi: ON < 0.22, OFF > 0.34), shuning uchun kameradan istalgan masofada ishlaydi; qo'yib yuborish 2 kadr davomida tasdiqlanadi
+4. Chimchishni qo'l o'lchamiga nisbatan aniqlaydi (uchlar masofasi / kaft uzunligi: ON < 0.25, OFF > 0.36), shuning uchun kameradan istalgan masofada ishlaydi; qo'yib yuborish 2 kadr davomida tasdiqlanadi
 5. To'liq shaxmat dvigateli orqali qonuniy yurishlarni hisoblaydi
 6. Taxta, kursor, sudrab olib yurish va UI elementlarini chizadi
 
