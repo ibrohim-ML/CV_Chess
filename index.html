@@ -268,8 +268,12 @@
       place-items: center;
     }
 
+    /* Kursor va sudralayotgan figura transform orqali siljitiladi (left/top dan arzonroq, sahifa qayta hisoblanmaydi). */
     #cursor {
       position: absolute;
+      left: 0;
+      top: 0;
+      will-change: transform;
       width: 22px;
       height: 22px;
       margin-left: -11px;
@@ -284,7 +288,6 @@
     }
 
     #cursor.pinch {
-      transform: scale(0.85);
       background: rgba(31, 136, 61, 0.45);
       box-shadow: 0 0 0 4px rgba(31, 136, 61, 0.28);
     }
@@ -298,6 +301,7 @@
       left: 0;
       top: 0;
       transform: translate(-50%, -50%);
+      will-change: transform;
       font-size: clamp(30px, 5vw, 50px);
       line-height: 1;
       pointer-events: none;
@@ -410,7 +414,7 @@
   <section id="startScreen" class="start-screen">
     <div class="start-card">
       <h1 class="start-title">Qo‘l bilan boshqariladigan shaxmat</h1>
-      <p class="start-help">Kursor sifatida ko‘rsatkich barmoq uchidan foydalaning. Ushlash uchun barmoqni chimching, tashlash uchun qo‘yib yuboring.</p>
+      <p class="start-help">Kursor bosh va ko‘rsatkich barmoq uchlari o‘rtasida turadi. Ushlash uchun ikki barmoqni chimching, tashlash uchun qo‘yib yuboring. Qo‘lingiz yaxshi yoritilgan va kaftingiz kameraga qaragan bo‘lsin.</p>
       <p class="server-note">Mahalliy server orqali ishga tushiring: <code>python -m http.server 8000</code><br/><code>http://localhost:8000</code> orqali oching (veb-kamera ko‘pincha HTTPS yoki localhost talab qiladi).</p>
       <button id="enableCameraBtn" class="enable-btn" type="button">Kamerani yoqish</button>
       <div id="startError" class="error"></div>
@@ -467,12 +471,20 @@
       // Yuqoridagi <script> tegidagi hands versiyasi bilan bir xil bo'lishi shart.
       const HANDS_VERSION = "0.4.1675469240";
 
-      const PINCH_ON = 0.035;
-      const PINCH_OFF = 0.050;
-      const BASE_SMOOTH_ALPHA = 0.4;
-      const FAST_SMOOTH_ALPHA = 0.68;
-      const FAST_MOVE_PX = 18;
-      const DEADZONE_PX = 0.9;
+      // Chimchish qo'l o'lchamiga nisbatan o'lchanadi (bosh-ko'rsatkich uchlari masofasi / kaft uzunligi),
+      // shuning uchun qo'l kameradan uzoq yoki yaqin bo'lsa ham bir xil ishlaydi.
+      const PINCH_ON_RATIO = 0.22;
+      const PINCH_OFF_RATIO = 0.34;
+      // Tasodifiy "tashlab yuborish"ning oldini olish: qo'yib yuborish ketma-ket shuncha kadr tasdiqlanishi kerak.
+      const PINCH_RELEASE_FRAMES = 2;
+      const CAMERA_ASPECT = 640 / 480;
+      // Qo'l shuncha ms ko'rinmasa "yo'qoldi" deb hisoblanadi (figura ushlanganda ko'proq kutiladi).
+      const HAND_LOST_MS = 300;
+      const HAND_LOST_DRAGGING_MS = 700;
+      // One Euro filtri: qo'l tinch turganda titrashni yo'qotadi, tez harakatda kechikishni kamaytiradi.
+      const FILTER_MIN_CUTOFF = 1.5;
+      const FILTER_BETA = 8;
+      const FILTER_D_CUTOFF = 1.0;
       const INPUT_CENTER_X = 0.5;
       const INPUT_CENTER_Y = 0.5;
       const INPUT_RANGE_X = 0.62;
@@ -500,6 +512,8 @@
       const webcamEl = document.getElementById("webcam");
       const handCanvas = document.getElementById("handCanvas");
       const handCtx = handCanvas.getContext("2d");
+
+      const squareEls = [];
 
       let hands = null;
       let camera = null;
@@ -534,9 +548,65 @@
           pinch: false,
           prevPinch: false,
           handDetected: false,
-          lastSeenTs: 0
+          lastSeenTs: 0,
+          normX: null,
+          normY: null,
+          releaseFrames: 0
         }
       };
+
+      function createOneEuroFilter(minCutoff, beta, dCutoff) {
+        const alpha = (cutoff, dt) => 1 / (1 + (1 / (2 * Math.PI * cutoff)) / dt);
+        let prev = null;
+        let dPrev = 0;
+        let tPrev = 0;
+        return {
+          reset() { prev = null; dPrev = 0; },
+          filter(value, tsMs) {
+            if (prev === null) {
+              prev = value;
+              tPrev = tsMs;
+              return value;
+            }
+            const dt = Math.max((tsMs - tPrev) / 1000, 1e-3);
+            tPrev = tsMs;
+            const d = (value - prev) / dt;
+            dPrev += alpha(dCutoff, dt) * (d - dPrev);
+            const cutoff = minCutoff + beta * Math.abs(dPrev);
+            prev += alpha(cutoff, dt) * (value - prev);
+            return prev;
+          }
+        };
+      }
+
+      const filterX = createOneEuroFilter(FILTER_MIN_CUTOFF, FILTER_BETA, FILTER_D_CUTOFF);
+      const filterY = createOneEuroFilter(FILTER_MIN_CUTOFF, FILTER_BETA, FILTER_D_CUTOFF);
+
+      // Kamera kadri 4:3, shuning uchun x ni aspect bo'yicha to'g'rilab, haqiqiy masofani olamiz.
+      function landmarkDistance(a, b) {
+        return Math.hypot((a.x - b.x) * CAMERA_ASPECT, a.y - b.y, ((a.z || 0) - (b.z || 0)) * CAMERA_ASPECT);
+      }
+
+      function updatePinchState(tracking, ratio) {
+        if (!tracking.pinch) {
+          tracking.releaseFrames = 0;
+          if (ratio < PINCH_ON_RATIO) tracking.pinch = true;
+          return;
+        }
+        if (ratio > PINCH_OFF_RATIO) {
+          tracking.releaseFrames += 1;
+          if (tracking.releaseFrames >= PINCH_RELEASE_FRAMES) {
+            tracking.pinch = false;
+            tracking.releaseFrames = 0;
+          }
+        } else {
+          tracking.releaseFrames = 0;
+        }
+      }
+
+      function setText(el, text) {
+        if (el.textContent !== text) el.textContent = text;
+      }
 
       function createInitialBoard() {
         return [
@@ -553,6 +623,7 @@
 
       function initBoardDom() {
         const frag = document.createDocumentFragment();
+        squareEls.length = 0;
         for (let row = 0; row < 8; row += 1) {
           for (let col = 0; col < 8; col += 1) {
             const square = document.createElement("div");
@@ -565,6 +636,7 @@
 
             square.appendChild(pieceEl);
             frag.appendChild(square);
+            squareEls.push({ sq: square, pieceSpan: pieceEl, row, col });
           }
         }
         boardEl.innerHTML = "";
@@ -1109,57 +1181,46 @@
         } else if (state.trackingError) {
           text += " | Xato: " + state.trackingError;
         }
-        statusLine.textContent = text;
-        turnText.textContent = "Navbat: " + (state.turn === "w" ? "Oq" : "Qora");
+        setText(statusLine, text);
+        setText(turnText, "Navbat: " + (state.turn === "w" ? "Oq" : "Qora"));
       }
 
       function updateDebugPanel() {
         const t = state.tracking;
         const fmt = (v, d = 2) => (typeof v === "number" && Number.isFinite(v)) ? v.toFixed(d) : "-";
-        const distText = Number.isFinite(t.pinchDistance) ? t.pinchDistance.toFixed(5) : "-";
+        const distText = Number.isFinite(t.pinchDistance) ? t.pinchDistance.toFixed(3) : "-";
 
-        debugText.textContent = [
+        setText(debugText, [
           "Qo‘l aniqlandi: " + String(t.handDetected),
           "xomX/xomY: " + fmt(t.rawX, 1) + " / " + fmt(t.rawY, 1),
           "silliqX/silliqY: " + fmt(t.smoothX, 1) + " / " + fmt(t.smoothY, 1),
-          "chimchish masofasi: " + distText,
+          "chimchish nisbati: " + distText + " (yoqish < " + PINCH_ON_RATIO + ", o‘chirish > " + PINCH_OFF_RATIO + ")",
           "chimchish holati: " + String(t.pinch),
           "ustidagi katak: " + (state.hoveredSquare ? FILES[state.hoveredSquare.col] + (8 - state.hoveredSquare.row) : "-")
-        ].join("\n");
+        ].join("\n"));
       }
 
       function updateCursorAndHover(nowTs) {
         const t = state.tracking;
 
-        t.handDetected = (nowTs - t.lastSeenTs) < 260;
+        // Figura ushlanganda qo'l bir lahza yo'qolsa ham figura tushib ketmasin.
+        const lostAfter = state.drag.active ? HAND_LOST_DRAGGING_MS : HAND_LOST_MS;
+        t.handDetected = (nowTs - t.lastSeenTs) < lostAfter;
         if (!t.handDetected) {
           t.pinch = false;
+          t.releaseFrames = 0;
         }
 
         const size = boardSizePx();
         if (size <= 0) return;
 
-        if (typeof t.rawX === "number" && typeof t.rawY === "number") {
-          if (t.smoothX == null || t.smoothY == null) {
-            t.smoothX = t.rawX;
-            t.smoothY = t.rawY;
-          } else {
-            const dx = t.rawX - t.smoothX;
-            const dy = t.rawY - t.smoothY;
-            const movement = Math.hypot(dx, dy);
-            const alpha = movement > FAST_MOVE_PX ? FAST_SMOOTH_ALPHA : BASE_SMOOTH_ALPHA;
-            if (Math.abs(dx) >= DEADZONE_PX) t.smoothX += dx * alpha;
-            if (Math.abs(dy) >= DEADZONE_PX) t.smoothY += dy * alpha;
-          }
-        }
-
-        if (t.smoothX != null && t.smoothY != null) {
-          t.smoothX = clamp(t.smoothX, 0, size - 1);
-          t.smoothY = clamp(t.smoothY, 0, size - 1);
+        if (t.normX != null && t.normY != null) {
+          // Filtrlangan qiymat [0..1] da saqlanadi, shuning uchun oyna o'lchami o'zgarsa ham to'g'ri ishlaydi.
+          t.smoothX = clamp(t.normX * size, 0, size - 1);
+          t.smoothY = clamp(t.normY * size, 0, size - 1);
           state.hoveredSquare = cursorToSquare(t.smoothX, t.smoothY);
 
-          cursorEl.style.left = t.smoothX + "px";
-          cursorEl.style.top = t.smoothY + "px";
+          cursorEl.style.transform = "translate(" + t.smoothX + "px, " + t.smoothY + "px)" + (t.pinch ? " scale(0.85)" : "");
         }
 
         cursorEl.classList.toggle("pinch", t.pinch);
@@ -1167,12 +1228,11 @@
 
         if (state.drag.active && state.drag.piece && t.smoothX != null && t.smoothY != null) {
           dragPieceEl.style.display = "block";
-          dragPieceEl.style.left = (t.smoothX + state.drag.offsetX) + "px";
-          dragPieceEl.style.top = (t.smoothY + state.drag.offsetY) + "px";
-          dragPieceEl.textContent = PIECE_SYMBOLS[state.drag.piece] || "";
+          dragPieceEl.style.transform = "translate(" + (t.smoothX + state.drag.offsetX) + "px, " + (t.smoothY + state.drag.offsetY) + "px) translate(-50%, -50%)";
+          setText(dragPieceEl, PIECE_SYMBOLS[state.drag.piece] || "");
         } else {
           dragPieceEl.style.display = "none";
-          dragPieceEl.textContent = "";
+          setText(dragPieceEl, "");
         }
       }
 
@@ -1186,20 +1246,18 @@
         }
         const originSq = state.drag.active ? state.drag.from : (state.promotion ? state.promotion.from : null);
 
-        boardEl.querySelectorAll(".square").forEach((sq) => {
-          const row = Number(sq.dataset.row);
-          const col = Number(sq.dataset.col);
+        squareEls.forEach(({ sq, pieceSpan, row, col }) => {
           const key = moveKey(row, col);
-          const pieceSpan = sq.querySelector(".piece");
           const piece = state.board[row][col];
           const promoOption = promoMap.get(key);
 
           const isOrigin = Boolean(originSq && originSq.row === row && originSq.col === col);
           const hiddenByDrag = state.drag.active && isOrigin;
+          // Matn faqat o'zgarganda yoziladi: har kadrda 64 ta katakni qayta yozish sekinlashtiradi.
           if (promoOption) {
-            pieceSpan.textContent = PIECE_SYMBOLS[promoOption.piece];
+            setText(pieceSpan, PIECE_SYMBOLS[promoOption.piece]);
           } else {
-            pieceSpan.textContent = (piece && !hiddenByDrag) ? PIECE_SYMBOLS[piece] : "";
+            setText(pieceSpan, (piece && !hiddenByDrag) ? PIECE_SYMBOLS[piece] : "");
           }
 
           sq.classList.toggle("promo-option", Boolean(promoOption));
@@ -1211,49 +1269,51 @@
       }
 
       function onHandResults(results) {
+        // Kamera tasviri <video> da allaqachon ko'rinadi, canvasga faqat qo'l skeleti chiziladi.
         handCtx.clearRect(0, 0, handCanvas.width, handCanvas.height);
 
-        if (results.image) {
-          handCtx.drawImage(results.image, 0, 0, handCanvas.width, handCanvas.height);
-        }
-
+        const t = state.tracking;
         const landmarks = results.multiHandLandmarks && results.multiHandLandmarks[0];
         if (!landmarks) {
-          state.tracking.pinchDistance = Infinity;
+          t.pinchDistance = Infinity;
           return;
         }
 
-        state.tracking.lastSeenTs = performance.now();
+        const now = performance.now();
+        if (now - t.lastSeenTs > HAND_LOST_MS) {
+          // Qo'l qayta paydo bo'ldi: eski holatdan "suzib kelmasligi" uchun filtrni boshidan boshlaymiz.
+          filterX.reset();
+          filterY.reset();
+        }
+        t.lastSeenTs = now;
 
-        const indexTip = landmarks[8];
+        const wrist = landmarks[0];
         const thumbTip = landmarks[4];
+        const indexTip = landmarks[8];
+        const middleMcp = landmarks[9];
+
+        // Kursor nuqtasi — bosh va ko'rsatkich barmoq uchlari o'rtasi. Chimchilaganda barmoqlar
+        // bir-biriga qarab yaqinlashadi, o'rtasi esa deyarli joyidan qimirlamaydi, shuning uchun
+        // ushlash va tashlash paytida kursor sakramaydi.
+        const pointX = (thumbTip.x + indexTip.x) / 2;
+        const pointY = (thumbTip.y + indexTip.y) / 2;
+
+        // Kamera koordinatalarini [0..1] taxta koordinatalariga o'tkazamiz (ko'zgu ko'rinishida),
+        // kichraytirilgan diapazon kichik qo'l harakati bilan butun taxtani qamrab olishga imkon beradi.
+        const mappedX = 1 - mapNormalizedToBoard(pointX, INPUT_CENTER_X, INPUT_RANGE_X);
+        const mappedY = mapNormalizedToBoard(pointY, INPUT_CENTER_Y, INPUT_RANGE_Y);
+        t.normX = filterX.filter(mappedX, now);
+        t.normY = filterY.filter(mappedY, now);
 
         const size = boardSizePx();
-        if (size > 0) {
-          // Coordinate mapping from normalized camera space [0..1] to board-local pixels:
-          // A reduced effective input range gives higher control sensitivity
-          // so smaller hand movement can cover the full board.
-          const mappedNormX = mapNormalizedToBoard(indexTip.x, INPUT_CENTER_X, INPUT_RANGE_X);
-          const mappedNormY = mapNormalizedToBoard(indexTip.y, INPUT_CENTER_Y, INPUT_RANGE_Y);
-          // x_screen = (1 - x_norm) * boardWidth   (mirrored for natural feel)
-          // y_screen = y_norm * boardHeight
-          const rawX = (1 - mappedNormX) * size;
-          const rawY = mappedNormY * size;
-          state.tracking.rawX = rawX;
-          state.tracking.rawY = rawY;
-        }
+        t.rawX = mappedX * size;
+        t.rawY = mappedY * size;
 
-        // Pinch detection in normalized coordinates using hysteresis:
-        // pinch ON  when distance < 0.035
-        // pinch OFF when distance > 0.050
-        const pinchDist = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y);
-        state.tracking.pinchDistance = pinchDist;
-
-        if (!state.tracking.pinch && pinchDist < PINCH_ON) {
-          state.tracking.pinch = true;
-        } else if (state.tracking.pinch && pinchDist > PINCH_OFF) {
-          state.tracking.pinch = false;
-        }
+        // Chimchish: uchlar masofasi kaft uzunligiga (bilak -> o'rta barmoq asosi) nisbatan.
+        const handScale = landmarkDistance(wrist, middleMcp);
+        const ratio = handScale > 1e-6 ? landmarkDistance(thumbTip, indexTip) / handScale : Infinity;
+        t.pinchDistance = ratio;
+        updatePinchState(t, ratio);
 
         if (window.drawConnectors && window.drawLandmarks && window.HAND_CONNECTIONS) {
           drawConnectors(handCtx, landmarks, HAND_CONNECTIONS, { color: "#00ff85", lineWidth: 2 });
@@ -1326,8 +1386,9 @@
 
           hands.setOptions({
             maxNumHands: 1,
-            modelComplexity: 0,
-            minDetectionConfidence: 0.55,
+            // 1 = to'liq model: qo'lni aniqroq topadi va barmoq nuqtalari kamroq titraydi.
+            modelComplexity: 1,
+            minDetectionConfidence: 0.6,
             minTrackingConfidence: 0.5
           });
 

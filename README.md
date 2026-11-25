@@ -22,7 +22,7 @@ CV Chess is a browser-based chess game that uses **MediaPipe Hands** to track yo
 
 ## ✨ Features
 
-- **Hand tracking** — index finger controls the cursor; pinch with thumb to grab
+- **Hand tracking** — the cursor sits between your thumb and index fingertips; pinch them together to grab
 - **Full chess rules** — legal moves, check, checkmate, stalemate, castling, en passant, and pawn promotion with piece choice
 - **Real-time feedback** — on-screen cursor, debug panel, and status indicators
 - **Smooth cursor** — adaptive smoothing for natural hand movement
@@ -36,7 +36,7 @@ CV Chess is a browser-based chess game that uses **MediaPipe Hands** to track yo
 
 | Action | Gesture |
 |--------|---------|
-| Move cursor | Move your index finger |
+| Move cursor | Move your hand (cursor is between thumb and index tips) |
 | Grab a piece | Pinch (bring thumb and index together) |
 | Release / move | Open your hand |
 | Choose promotion piece | Pinch the piece shown on the board |
@@ -92,8 +92,8 @@ The game runs a `requestAnimationFrame` loop that:
 
 1. Reads the latest hand landmarks from MediaPipe
 2. Maps normalized coordinates to board-local pixel space
-3. Applies adaptive smoothing for jitter reduction
-4. Detects pinch state with hysteresis (ON at < 0.035, OFF at > 0.050)
+3. Applies a One Euro filter (low jitter when still, low lag when moving)
+4. Detects pinch relative to hand size (tip distance / palm length: ON < 0.22, OFF > 0.34), so it works at any distance from the camera; release must hold for 2 frames
 5. Computes legal moves using a full chess engine (pseudo-legal → king-safe filter)
 6. Renders the board, cursor, drag ghost, and UI overlays
 
@@ -147,7 +147,7 @@ CV Chess — bu **MediaPipe Hands** yordamida barmoqlaringizni real vaqtda kuzat
 
 ## ✨ Xususiyatlar
 
-- **Qo'l tracking** — ko'rsatkich barmoq kursor vazifasini bajaradi; chimchish bilan ushlash
+- **Qo'l tracking** — kursor bosh va ko'rsatkich barmoq uchlari o'rtasida turadi; ularni chimchib ushlaysiz
 - **To'liq shaxmat qoidalari** — qonuniy yurishlar, shox, shox-mat, pat, rokirovka, en passant va piyodani tanlangan figuraga aylantirish
 - **Real vaqt rejimi** — ekrandagi kursor, debug paneli va holat ko'rsatkichlari
 - **Silliq kursor** — moslashuvchan tekislash tabiiy harakat uchun
@@ -161,7 +161,7 @@ CV Chess — bu **MediaPipe Hands** yordamida barmoqlaringizni real vaqtda kuzat
 
 | Harakat | Imo-ishora |
 |---------|------------|
-| Kursorni harakatlantirish | Ko'rsatkich barmoqni siljitish |
+| Kursorni harakatlantirish | Qo'lni siljitish (kursor bosh va ko'rsatkich barmoq uchlari o'rtasida) |
 | Figurani ushlash | Chimchish (bosh va ko'rsatkich barmoqni birlashtirish) |
 | Qo'yib yuborish / yurish | Qo'lni ochish |
 | Piyoda aylanadigan figurani tanlash | Taxtada ko'rsatilgan figurani chimchish |
@@ -217,8 +217,8 @@ O'yin `requestAnimationFrame` orqali doimiy siklda ishlaydi:
 
 1. MediaPipe dan oxirgi qo'l nuqtalarini oladi
 2. Normalizatsiyalangan koordinatalarni taxta piksellariga moslashtiradi
-3. Jitter kamaytirish uchun moslashuvchan tekislash qo'llaydi
-4. Gisterezis asosida chimchish holatini aniqlaydi (ON < 0.035, OFF > 0.050)
+3. One Euro filtri qo'llaydi (qo'l tinch turganda titramaydi, tez harakatda kechikmaydi)
+4. Chimchishni qo'l o'lchamiga nisbatan aniqlaydi (uchlar masofasi / kaft uzunligi: ON < 0.22, OFF > 0.34), shuning uchun kameradan istalgan masofada ishlaydi; qo'yib yuborish 2 kadr davomida tasdiqlanadi
 5. To'liq shaxmat dvigateli orqali qonuniy yurishlarni hisoblaydi
 6. Taxta, kursor, sudrab olib yurish va UI elementlarini chizadi
 
