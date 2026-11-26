@@ -1,0 +1,738 @@
+:root {
+  --bg: #f4efe5;
+  --panel: #ffffff;
+  --board-light: #eed6ae;
+  --board-dark: #a97650;
+  --text: #1f2328;
+  --muted: #57606a;
+  --accent: #0a7cff;
+  --danger: #c92c2c;
+  --ok: #1f883d;
+  --line: #d0d7de;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  color: var(--text);
+  background: radial-gradient(circle at 25% 10%, #fbf9f5 0%, var(--bg) 52%, #e9e1d4 100%);
+}
+
+.hidden {
+  display: none !important;
+}
+
+button {
+  font: inherit;
+}
+
+/* ---------- Boshlang'ich ekran ---------- */
+
+.start-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+
+.start-card {
+  width: min(92vw, 600px);
+  background: var(--panel);
+  border-radius: 14px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.16);
+  padding: 22px;
+  display: grid;
+  gap: 14px;
+}
+
+.start-title {
+  margin: 0;
+  font-size: clamp(26px, 4vw, 34px);
+  letter-spacing: 0.3px;
+}
+
+.start-help {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+  font-size: 14px;
+}
+
+.mode-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.mode-card {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 14px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: #fbfbfc;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.mode-card:hover {
+  border-color: #9fb7d6;
+}
+
+.mode-card.selected {
+  border-color: var(--accent);
+  background: #eef5ff;
+}
+
+.mode-card .mode-icon {
+  font-size: 26px;
+}
+
+.mode-card strong {
+  font-size: 16px;
+}
+
+.mode-card span {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.server-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  background: #f6f8fa;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  line-height: 1.45;
+}
+
+.enable-btn {
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 12px 16px;
+  cursor: pointer;
+}
+
+.enable-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.error {
+  min-height: 22px;
+  font-size: 14px;
+  color: var(--danger);
+  line-height: 1.4;
+}
+
+/* ---------- O'yin ekrani (fokus rejimi) ---------- */
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px 22px;
+}
+
+.topbar {
+  width: min(100%, 1180px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: rgba(255, 255, 255, 0.86);
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+  padding: 8px 12px;
+}
+
+.turn-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.turn-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #222;
+  background: #fff;
+}
+
+.turn-badge[data-turn="b"] .turn-dot {
+  background: #222;
+}
+
+.status-line {
+  flex: 1 1 260px;
+  min-height: 20px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mode-switch {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.mode-switch button {
+  border: 0;
+  background: #f6f8fa;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.mode-switch button + button {
+  border-left: 1px solid var(--line);
+}
+
+.mode-switch button.selected {
+  background: var(--accent);
+  color: #fff;
+}
+
+.secondary-btn,
+.icon-btn {
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f6f8fa;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.icon-btn {
+  min-width: 36px;
+  padding: 6px 8px;
+}
+
+.secondary-btn:hover,
+.icon-btn:hover {
+  background: #eaeef2;
+}
+
+.icon-btn.off {
+  opacity: 0.55;
+}
+
+.stage {
+  width: min(100%, 1180px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 22px;
+}
+
+body[data-mode="1"] .player-cam {
+  display: none;
+}
+
+.player-cam {
+  flex: 0 1 230px;
+  min-width: 150px;
+}
+
+.board-area {
+  /* Taxta ekran balandligiga sig'adi: tepadagi panel va koordinatalar uchun joy qoldiriladi. */
+  flex: 0 1 auto;
+  width: min(700px, calc(100vh - 120px));
+  max-width: 100%;
+}
+
+/* Musobaqa taxtasi: yong'oq daraxtidan qalin yog'och ramka. */
+.board-frame {
+  width: 100%;
+  position: relative;
+  margin: 0 auto;
+  padding: 5%;
+  border-radius: 8px;
+  container-type: inline-size;
+  background:
+    repeating-linear-gradient(96deg, rgba(255, 255, 255, 0) 0 9px, rgba(0, 0, 0, 0.07) 9px 11px, rgba(255, 255, 255, 0) 11px 19px),
+    linear-gradient(135deg, #7b4a29 0%, #4d2c17 48%, #6d4123 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.35),
+    0 16px 36px rgba(0, 0, 0, 0.28);
+}
+
+.board-wrap {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  position: relative;
+  margin: 0;
+  border-radius: 2px;
+  overflow: hidden;
+  border: 1px solid #2c180b;
+  background: #2f241c;
+  container-type: inline-size;
+}
+
+#board {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  user-select: none;
+  touch-action: none;
+}
+
+.square {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+/* Zarang (och) va yong'oq (to'q) kataklari, yengil yog'och tolalari bilan. */
+.square.light {
+  background-color: var(--board-light);
+  background-image: repeating-linear-gradient(100deg, rgba(150, 100, 50, 0) 0 7px, rgba(150, 100, 50, 0.07) 7px 8px, rgba(150, 100, 50, 0) 8px 15px);
+}
+
+.square.dark {
+  background-color: var(--board-dark);
+  background-image: repeating-linear-gradient(100deg, rgba(60, 30, 10, 0) 0 6px, rgba(60, 30, 10, 0.1) 6px 7px, rgba(60, 30, 10, 0) 7px 13px);
+}
+
+/* Harf va raqamlar musobaqa taxtasidagidek yog'och ramkada: tepada va pastda harflar,
+   chapda va o'ngda raqamlar. */
+.frame-labels {
+  position: absolute;
+  display: grid;
+  pointer-events: none;
+  user-select: none;
+  color: #f1dfbf;
+  font-weight: 700;
+  font-size: max(10px, 2.7cqw);
+  line-height: 1;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
+}
+
+.frame-labels span {
+  display: grid;
+  place-items: center;
+}
+
+.frame-labels.files {
+  left: 5%;
+  right: 5%;
+  height: 5%;
+  grid-template-columns: repeat(8, 1fr);
+}
+
+.frame-labels.files.top { top: 0; }
+.frame-labels.files.bottom { bottom: 0; }
+
+.frame-labels.ranks {
+  top: 5%;
+  bottom: 5%;
+  width: 5%;
+  grid-template-rows: repeat(8, 1fr);
+}
+
+.frame-labels.ranks.left { left: 0; }
+.frame-labels.ranks.right { right: 0; }
+
+/* Kursor ostidagi katak: alohida qatlam, transform bilan siljiydi (kataklar qayta chizilmaydi). */
+.hover-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 12.5%;
+  height: 12.5%;
+  display: none;
+  box-shadow: inset 0 0 0 3px rgba(10, 124, 255, 0.7);
+  pointer-events: none;
+  z-index: 4;
+  will-change: transform;
+}
+
+.square.grabbed-origin {
+  box-shadow: inset 0 0 0 4px rgba(255, 180, 0, 0.95);
+}
+
+.square.valid-target::after {
+  content: "";
+  width: 24%;
+  height: 24%;
+  border-radius: 50%;
+  background: rgba(10, 124, 255, 0.58);
+  position: absolute;
+}
+
+.square.in-check {
+  box-shadow:
+    inset 0 0 0 4px rgba(201, 44, 44, 0.95),
+    inset 0 0 28px rgba(201, 44, 44, 0.46);
+}
+
+.square.promo-option {
+  background: #fffdf7;
+  box-shadow: inset 0 0 0 3px rgba(10, 124, 255, 0.85);
+  z-index: 3;
+}
+
+.piece {
+  width: 88%;
+  height: 88%;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  position: relative;
+  z-index: 2;
+}
+
+/* Taxtadagi figuralarda CSS filtr ishlatilmaydi: 32 ta filtr har kadrda qayta hisoblanib,
+   qo'l modelining tezligini pasaytiradi. Soya SVG ichida oddiy shakl sifatida chiziladi. */
+.piece svg,
+#dragPiece svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Taxta ustidagi qo'l "soyasi" */
+#shadowCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 25;
+}
+
+/* Kursorlar transform orqali siljitiladi (left/top dan arzonroq). */
+.cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  margin-top: -11px;
+  border-radius: 50%;
+  border: 2px solid #101820;
+  background: rgba(255, 255, 255, 0.45);
+  box-shadow: 0 0 0 3px rgba(10, 124, 255, 0.24);
+  pointer-events: none;
+  z-index: 30;
+  transition: opacity 0.2s ease;
+}
+
+.cursor.player-w {
+  background: rgba(255, 255, 255, 0.8);
+  border-color: #101820;
+}
+
+.cursor.player-b {
+  background: rgba(30, 30, 30, 0.75);
+  border-color: #f2f2f2;
+}
+
+.cursor.pinch {
+  background: rgba(31, 136, 61, 0.55);
+  box-shadow: 0 0 0 4px rgba(31, 136, 61, 0.28);
+}
+
+.cursor.faded {
+  opacity: 0.3;
+}
+
+.cursor.inactive {
+  opacity: 0.4;
+  box-shadow: none;
+}
+
+#dragPiece {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  will-change: transform;
+  pointer-events: none;
+  z-index: 40;
+  display: none;
+}
+
+#dragPiece svg {
+  filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.4));
+}
+
+.board-wrap.game-over::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(18, 22, 28, 0.34);
+  z-index: 45;
+  pointer-events: none;
+}
+
+.game-over-banner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(88%, 430px);
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.62);
+  background: rgba(24, 31, 40, 0.9);
+  color: #ffffff;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.45;
+  white-space: pre-line;
+  z-index: 55;
+  pointer-events: none;
+}
+
+/* ---------- Ikki kishilik rejim: o'yinchilar kamera oynalari ---------- */
+
+.player-cam {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+  border: 3px solid transparent;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+  opacity: 0.72;
+}
+
+.player-cam.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px rgba(10, 124, 255, 0.18), 0 10px 24px rgba(0, 0, 0, 0.14);
+  opacity: 1;
+}
+
+.cam-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.cam-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #222;
+  background: #fff;
+  flex: none;
+}
+
+.cam-dot.black {
+  background: #222;
+}
+
+.cam-turn {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--accent);
+  border-radius: 999px;
+  padding: 2px 8px;
+  visibility: hidden;
+}
+
+.player-cam.active .cam-turn {
+  visibility: visible;
+}
+
+.cam-view {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #111;
+}
+
+/* Har bir oynada kadrning o'z yarmi ko'rinadi (ko'zgu ko'rinishida):
+   chap oynada chapda turgan o'yinchi, o'ng oynada o'ngda turgan o'yinchi. */
+.cam-video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+#camWhite .cam-video {
+  left: -100%;
+}
+
+.cam-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cam-status {
+  font-size: 13px;
+  color: var(--muted);
+  min-height: 18px;
+}
+
+/* ---------- Bir kishilik rejim: kichik kamera oynasi ---------- */
+
+/* Taxta markazda, kamera oynasi uning o'ng tomonida — tepa paneldagi tugmalar bilan ustma-ust tushmaydi. */
+body[data-mode="1"] .stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+}
+
+body[data-mode="1"] .board-area {
+  grid-column: 2;
+}
+
+.video-overlay {
+  position: relative;
+  grid-column: 3;
+  justify-self: start;
+  width: min(220px, 100%);
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #111;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  border: 2px solid rgba(255, 255, 255, 0.6);
+}
+
+/* Ikki kishilik rejimda bu oyna ko'rinmaydi, lekin kamera oqimi uchun sahifada qoladi. */
+body[data-mode="2"] .video-overlay {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  opacity: 0;
+  pointer-events: none;
+  width: 4px;
+}
+
+#webcam,
+#handCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+/* ---------- Nosozlik paneli (D tugmasi) ---------- */
+
+.debug-panel {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 70;
+  width: 300px;
+  max-height: 50vh;
+  overflow: auto;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 12px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.16);
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.debug-title {
+  margin: 0;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+#debugText {
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: "Consolas", "Menlo", monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #24292f;
+}
+
+@media (max-width: 900px) {
+  body[data-mode="2"] .stage {
+    flex-wrap: wrap;
+  }
+
+  body[data-mode="2"] .player-cam {
+    flex: 1 1 40%;
+  }
+
+  body[data-mode="2"] .board-area {
+    order: 3;
+    width: min(700px, 100%);
+  }
+
+  body[data-mode="2"] .cam-view {
+    aspect-ratio: 4 / 3;
+  }
+
+  .mode-picker {
+    grid-template-columns: 1fr;
+  }
+
+  /* Tor ekranda kamera oynasi taxta ustida, o'ng tomonda turadi. */
+  body[data-mode="1"] .stage {
+    grid-template-columns: 1fr;
+  }
+
+  body[data-mode="1"] .board-area {
+    grid-column: 1;
+    grid-row: 2;
+    width: min(700px, 100%);
+  }
+
+  body[data-mode="1"] .video-overlay {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: end;
+    width: min(40vw, 180px);
+  }
+}

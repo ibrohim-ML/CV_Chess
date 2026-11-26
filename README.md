@@ -70,7 +70,7 @@ git clone https://github.com/ibrohim-ML/CV_Chess.git
 cd CV_Chess
 
 # Start a local server
-python -m http.server 8000
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
 Open **http://localhost:8000** in your browser and click **"Kamerani yoqish"** to begin.
@@ -83,12 +83,27 @@ Open **http://localhost:8000** in your browser and click **"Kamerani yoqish"** t
 
 ```
 CV_Chess/
-├── index.html      # All game logic, styles, and markup
-├── README.md       # This file
-└── .gitignore
+├── index.html          # Page markup only
+├── css/style.css       # All styles
+├── js/
+│   ├── engine.js       # Chess rules (pure, no browser APIs)
+│   ├── tracking.js     # Hand tracking: filter, pinch, hand assignment
+│   ├── pieces.js       # Staunton-style SVG pieces
+│   ├── sound.js        # Synthesized wooden sounds (Web Audio)
+│   └── main.js         # UI, rendering, camera — wires everything together
+├── tests/              # node:test suites (engine, tracking, full game flow)
+├── package.json        # only "type": "module" and the test script — no dependencies
+└── README.md
 ```
 
-Everything is in a single HTML file — no build tools, no bundlers, no frameworks.
+Native ES modules (`<script type="module">`) — no build tools, no bundlers, no frameworks, nothing to install.
+Modules don't load over `file://`, so always open the game through the local server.
+
+Run the tests (Node 20+):
+
+```bash
+node --test tests/
+```
 
 ---
 
@@ -201,7 +216,7 @@ git clone https://github.com/ibrohim-ML/CV_Chess.git
 cd CV_Chess
 
 # Mahalliy serverni ishga tushirish
-python -m http.server 8000
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
 Brauzerda **http://localhost:8000** ni oching va **"Kamerani yoqish"** tugmasini bosing.
@@ -214,12 +229,27 @@ Brauzerda **http://localhost:8000** ni oching va **"Kamerani yoqish"** tugmasini
 
 ```
 CV_Chess/
-├── index.html      # Barcha o'yin logikasi, stillar va markup
-├── README.md       # Ushbu fayl
-└── .gitignore
+├── index.html          # faqat sahifa tuzilishi
+├── css/style.css       # barcha stillar
+├── js/
+│   ├── engine.js       # shaxmat qoidalari (brauzerga bog'liq emas)
+│   ├── tracking.js     # qo'l kuzatuvi: filtr, chimchish, qo'llarni ajratish
+│   ├── pieces.js       # Staunton uslubidagi SVG figuralar
+│   ├── sound.js        # yog'och ovozlar (Web Audio)
+│   └── main.js         # interfeys, chizish, kamera — hammasini bog'laydi
+├── tests/              # node:test testlari (qoidalar, kuzatuv, to'liq o'yin oqimi)
+├── package.json        # faqat "type": "module" va test buyrug'i — kutubxona yo'q
+└── README.md
 ```
 
-Hammasi bitta HTML fayl ichida — hech qanday build tool, bundler yoki framework kerak emas.
+Brauzerning o'z modullari (`<script type="module">`) ishlatiladi — build tool, bundler, framework yoki o'rnatiladigan narsa yo'q.
+Modullar `file://` orqali ochilmaydi, shuning uchun o'yinni doim mahalliy server orqali oching.
+
+Testlarni ishga tushirish (Node 20+):
+
+```bash
+node --test tests/
+```
 
 ---
 
