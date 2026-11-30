@@ -27,7 +27,7 @@ CV Chess is a browser-based chess game that uses **MediaPipe Hands** to track yo
 - **Real-time feedback** — on-screen cursor, debug panel, and status indicators
 - **Smooth cursor** — adaptive smoothing for natural hand movement
 - **Responsive** — works on desktop and tablet browsers
-- **No dependencies** — pure HTML, CSS, and JavaScript
+- **No build step** — pure HTML, CSS, and JavaScript (MediaPipe loads from a CDN)
 
 ---
 
@@ -106,17 +106,6 @@ The chess engine includes:
 
 ---
 
-## 🖼️ Screenshots
-
-<details>
-<summary>Click to expand</summary>
-
-— *Screenshots coming soon* —
-
-</details>
-
----
-
 ## 🧪 Browser Support
 
 | Browser | Status |
@@ -149,7 +138,7 @@ CV Chess — bu **MediaPipe Hands** yordamida barmoqlaringizni real vaqtda kuzat
 - **Real vaqt rejimi** — ekrandagi kursor, debug paneli va holat ko'rsatkichlari
 - **Silliq kursor** — moslashuvchan tekislash tabiiy harakat uchun
 - **Responsiv** — desktop va planshet brauzerlarida ishlaydi
-- **Hech qanday kutubxona kerak emas** — sof HTML, CSS va JavaScript
+- **Build talab qilinmaydi** — sof HTML, CSS va JavaScript (MediaPipe CDN orqali yuklanadi)
 
 ---
 
@@ -225,17 +214,6 @@ Shaxmat dvigateli quyidagilarni o'z ichiga oladi:
 - Qonuniy yurishlarni filtrlash (shox ostida qoladigan yurishlarni bloklash)
 - Shox-mat va patni aniqlash
 - Piyodani avtomatik farzinga aylantirish
-
----
-
-## 🖼️ Skrinshotlar
-
-<details>
-<summary>Ko'rish uchun bosing</summary>
-
-— *Skrinshotlar tez orada* —
-
-</details>
 
 ---
 
