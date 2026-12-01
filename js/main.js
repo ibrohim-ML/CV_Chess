@@ -43,6 +43,12 @@ const startScreen = document.getElementById("startScreen");
 const gameScreen = document.getElementById("gameScreen");
 const videoOverlay = document.getElementById("videoOverlay");
 const enableCameraBtn = document.getElementById("enableCameraBtn");
+const mirrorEl = document.getElementById("mirror");
+const mirrorVideo = document.getElementById("mirrorVideo");
+const mirrorCanvas = document.getElementById("mirrorCanvas");
+const mirrorCtx = mirrorCanvas.getContext("2d");
+const mirrorState = document.getElementById("mirrorState");
+const stepEls = Array.from(document.querySelectorAll(".step"));
 const startError = document.getElementById("startError");
 
 const boardWrap = document.getElementById("boardWrap");
@@ -89,6 +95,9 @@ trackers.b.cursorEl = document.getElementById("cursorB");
 
 const state = {
   mode: 1,
+  // "start" — bosh sahifa, "warmup" — kamera yoqilgan, qo'l harakati sinab ko'rilmoqda, "game" — o'yin.
+  phase: "start",
+  warmup: { step: 0, enterAt: 0 },
   boardVersion: 0,
   showShadow: true,
   // Tezlik o'lchovi: ekran kadrlari va qo'l modeli natijalari soni (sekundiga).
@@ -595,8 +604,8 @@ function renderBoard() {
   });
 }
 
-function drawSkeleton(ctx, pts, lineColor, dotColor) {
-  ctx.lineWidth = 2;
+function drawSkeleton(ctx, pts, lineColor, dotColor, width = 2) {
+  ctx.lineWidth = width;
   ctx.strokeStyle = lineColor;
   ctx.beginPath();
   HAND_LINKS.forEach(([a, b]) => {
@@ -607,7 +616,7 @@ function drawSkeleton(ctx, pts, lineColor, dotColor) {
   ctx.fillStyle = dotColor;
   pts.forEach((p) => {
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 2.2, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y, width * 1.1, 0, Math.PI * 2);
     ctx.fill();
   });
 }
@@ -615,6 +624,7 @@ function drawSkeleton(ctx, pts, lineColor, dotColor) {
 function onHandResults(results) {
   const now = performance.now();
   state.perf.results += 1;
+  if (state.phase === "warmup") drawMirror(results);
 
   if (state.mode === 2) {
     const { assigned, labels } = assignHandsToPlayers(results);
@@ -647,6 +657,93 @@ function onHandResults(results) {
   processHand(trackers.solo, landmarks, now, boardSizePx());
   const pts = landmarks.map((p) => ({ x: p.x * handCanvas.width, y: p.y * handCanvas.height }));
   drawSkeleton(handCtx, pts, "#00ff85", "#ff2d55");
+}
+
+// Bosh sahifadagi oynaga qo'l skeleti (canvas CSS orqali ko'zgulangan, xuddi kichik kamera oynasidek).
+function drawMirror(results) {
+  mirrorCtx.clearRect(0, 0, mirrorCanvas.width, mirrorCanvas.height);
+  (results.multiHandLandmarks || []).forEach((lm) => {
+    const pts = lm.map((p) => ({ x: p.x * mirrorCanvas.width, y: p.y * mirrorCanvas.height }));
+    drawSkeleton(mirrorCtx, pts, "#eed6ae", "#d99a3e", 3);
+    const mx = (pts[4].x + pts[8].x) / 2;
+    const my = (pts[4].y + pts[8].y) / 2;
+    mirrorCtx.beginPath();
+    mirrorCtx.arc(mx, my, 14, 0, Math.PI * 2);
+    mirrorCtx.strokeStyle = "#d99a3e";
+    mirrorCtx.lineWidth = 3;
+    mirrorCtx.stroke();
+  });
+}
+
+const WARMUP_TEXT = [
+  "Qo‘lingizni kameraga ko‘rsating",
+  "Qo‘l topildi — endi chimching",
+  "Ushlab turibsiz — qo‘yib yuboring",
+  "Ajoyib! O‘yin boshlanmoqda…"
+];
+
+// Kamera yoqilgach: qo'l topildi -> chimchildi -> qo'yib yuborildi. Uchinchi qadamdan keyin o'yin ochiladi.
+function updateWarmup(ts) {
+  const w = state.warmup;
+  const hand = trackersInUse().find((t) => t.handDetected);
+  if (w.step === 0 && hand) {
+    w.step = 1;
+    sfx.tick();
+  } else if (w.step === 1 && hand && hand.pinch) {
+    w.step = 2;
+    sfx.grab();
+  } else if (w.step === 2 && hand && !hand.pinch) {
+    w.step = 3;
+    w.enterAt = ts + 700;
+    sfx.move();
+  } else if (w.step === 3 && ts >= w.enterAt) {
+    enterGame();
+    return;
+  }
+  renderWarmup();
+}
+
+function renderWarmup() {
+  const step = state.warmup.step;
+  mirrorEl.classList.toggle("found", step >= 1);
+  stepEls.forEach((el, i) => {
+    el.classList.toggle("done", i < step);
+    el.classList.toggle("current", i === step);
+  });
+  setText(mirrorState, state.phase === "warmup" ? WARMUP_TEXT[step] : "Kamera o‘chiq");
+}
+
+function startWarmup() {
+  state.phase = "warmup";
+  state.warmup = { step: 0, enterAt: 0 };
+  mirrorVideo.srcObject = webcamEl.srcObject;
+  const p = mirrorVideo.play && mirrorVideo.play();
+  if (p && p.catch) p.catch(() => {});
+  mirrorEl.classList.add("live");
+  enableCameraBtn.disabled = false;
+  setText(enableCameraBtn, "O‘yinga o‘tish");
+  renderWarmup();
+}
+
+function enterGame() {
+  state.phase = "game";
+  if (mirrorVideo.pause) mirrorVideo.pause();
+  mirrorVideo.srcObject = null;
+  mirrorCtx.clearRect(0, 0, mirrorCanvas.width, mirrorCanvas.height);
+  // Bosh sahifadagi chimchish o'yinda figura ushlab olmasin.
+  trackersInUse().forEach((t) => {
+    t.prevPinch = t.pinch;
+    t.releaseNorm = null;
+  });
+  startScreen.classList.add("hidden");
+  gameScreen.classList.remove("hidden");
+  videoOverlay.classList.remove("hidden");
+  lastUiKey = "";
+}
+
+function onRailButton() {
+  if (state.phase === "warmup") enterGame();
+  else enableCamera();
 }
 
 function updateInteractionTransitions() {
@@ -707,6 +804,14 @@ function animationLoop(ts) {
 
   state.tracking = activeTracker();
   updateCursorAndHover(ts);
+
+  if (state.phase === "warmup") {
+    updateWarmup(ts);
+    trackersInUse().forEach((tr) => { tr.prevPinch = tr.pinch; });
+    requestAnimationFrame(animationLoop);
+    return;
+  }
+
   updateInteractionTransitions();
 
   // Ekran 60–120 Hz da yangilanadi, qo'l natijasi esa ~30 marta keladi. Taxta, soya va matnlar
@@ -784,6 +889,8 @@ async function enableCamera() {
   }
 
   enableCameraBtn.disabled = true;
+  setText(enableCameraBtn, "Kamera ochilmoqda…");
+  setText(mirrorState, "Brauzer ruxsat so‘ramoqda");
 
   try {
     hands = new window.Hands({
@@ -818,9 +925,7 @@ async function enableCamera() {
 
     state.cameraOn = true;
     attachPanelVideos();
-    startScreen.classList.add("hidden");
-    gameScreen.classList.remove("hidden");
-    videoOverlay.classList.remove("hidden");
+    startWarmup();
 
     if (!animationRunning) {
       animationRunning = true;
@@ -829,6 +934,8 @@ async function enableCamera() {
   } catch (err) {
     console.error("Kamerani yoqishda xato:", err);
     enableCameraBtn.disabled = false;
+    setText(enableCameraBtn, "Qayta urinish");
+    setText(mirrorState, "Kamera o‘chiq");
     startError.textContent = cameraErrorMessage(err);
   }
 }
@@ -877,7 +984,7 @@ function boot() {
   updateGameStateFlags();
   renderBoard();
   updateStatusLine();
-  enableCameraBtn.addEventListener("click", enableCamera);
+  enableCameraBtn.addEventListener("click", onRailButton);
   newGameBtn.addEventListener("click", resetGame);
   soundBtn.addEventListener("click", toggleSound);
   debugBtn.addEventListener("click", toggleDebug);
@@ -909,5 +1016,7 @@ export const __test = {
   activeTracker,
   updateCursorAndHover,
   updateInteractionTransitions,
-  drawHandShadows
+  drawHandShadows,
+  startWarmup,
+  animationLoop
 };

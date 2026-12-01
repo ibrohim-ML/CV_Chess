@@ -31,112 +31,442 @@ button {
   font: inherit;
 }
 
-/* ---------- Boshlang'ich ekran ---------- */
+/* ---------- Boshlang'ich ekran: "Ko'zgu" ----------
+   Yong'och ramkali katta kamera oynasi — qo'l aynan shu yerda paydo bo'ladi.
+   Kamera yoqilgach oyna jonli tasvirga aylanadi va qadamlar bajarilgan sari belgilanadi. */
 
-.start-screen {
+::selection {
+  background: #4d2c17;
+  color: #f1dfbf;
+}
+
+:focus-visible {
+  outline: 3px solid #d99a3e;
+  outline-offset: 3px;
+}
+
+.start {
   min-height: 100vh;
   display: grid;
-  place-items: center;
-  padding: 18px;
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 80px);
+  padding: clamp(24px, 5vw, 72px) clamp(20px, 5vw, 80px);
+  max-width: 1440px;
+  margin: 0 auto;
 }
 
-.start-card {
-  width: min(92vw, 600px);
-  background: var(--panel);
+/* Oyna */
+.mirror {
+  position: relative;
+  padding: clamp(14px, 2vw, 28px);
+  padding-bottom: clamp(34px, 4vw, 48px);
   border-radius: 14px;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.16);
-  padding: 22px;
+  background:
+    repeating-linear-gradient(96deg, rgba(255, 255, 255, 0) 0 9px, rgba(0, 0, 0, 0.08) 9px 11px, rgba(255, 255, 255, 0) 11px 19px),
+    linear-gradient(135deg, #7b4a29 0%, #4d2c17 48%, #6d4123 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.35),
+    0 28px 60px rgba(60, 30, 10, 0.32);
+}
+
+.mirror-glass {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+  overflow: hidden;
+  background: radial-gradient(80% 70% at 50% 45%, #2b231b 0%, #15110d 70%, #0d0a08 100%);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 10px 30px rgba(0, 0, 0, 0.55);
+}
+
+.mirror-video,
+.mirror-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  opacity: 0;
+  transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), filter 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  filter: blur(12px);
+}
+
+.mirror-video {
+  filter: blur(12px) saturate(0.85);
+}
+
+.mirror.live .mirror-video {
+  opacity: 0.72;
+  filter: blur(0) saturate(0.85);
+}
+
+.mirror.live .mirror-canvas {
+  opacity: 1;
+  filter: none;
+}
+
+/* Qo'l namunasi: MediaPipe nuqtalari bilan bir xil skelet — kamera aynan shuni chizadi. */
+.mirror-guide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.5s ease;
+}
+
+.mirror.live .mirror-guide {
+  opacity: 0.22;
+}
+
+.mirror.found .mirror-guide {
+  opacity: 0;
+}
+
+.mirror-state {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #d8c3a0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mirror-state::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #8a7a66;
+}
+
+.mirror.live .mirror-state::before {
+  background: #e0453a;
+  box-shadow: 0 0 0 4px rgba(224, 69, 58, 0.25);
+}
+
+/* Qadamlar barmoqlar ustida, kamera yoqilgach esa pastki qatorda. */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.step {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #f1dfbf;
+  font-size: clamp(13px, 1.3vw, 17px);
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  transition: left 0.6s cubic-bezier(0.16, 1, 0.3, 1), top 0.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
+}
+
+.step-num {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
   display: grid;
-  gap: 14px;
+  place-items: center;
+  background: #eed6ae;
+  color: #2a1810;
+  font-size: 15px;
+  font-weight: 800;
+  text-shadow: none;
+  transition: background 0.3s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.start-title {
+.step-num svg {
+  width: 16px;
+  height: 16px;
+  display: none;
+}
+
+/* Belgilar skelet chiziqlari ustiga tushmasin: 1 — barmoq uchlari yonida, 2 — chimchish halqasining chapida, 3 — pastda. */
+.step:nth-child(1) { left: 62%; top: 22%; }
+.step:nth-child(2) { left: 5%; top: 52%; }
+.step:nth-child(3) { left: 5%; top: 80%; }
+
+/* Kamera yoqilgach qadamlar oyna pastida bir qatorga tushadi (qo'l butun oynada harakatlanadi). */
+.mirror.live .steps,
+.mirror.compact .steps {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  padding: 0 12px;
+}
+
+.mirror.live .step,
+.mirror.compact .step {
+  position: static;
+  white-space: nowrap;
+}
+
+.mirror.live .step:not(.done):not(.current) {
+  opacity: 0.55;
+}
+
+.step.done .step-num {
+  background: #5fa36b;
+  color: #0f2413;
+  transform: scale(1.12);
+}
+
+.step.done .step-num span { display: none; }
+.step.done .step-num svg { display: block; }
+
+.step.current .step-num {
+  box-shadow: 0 0 0 4px rgba(238, 214, 174, 0.35);
+}
+
+/* Ramka pastidagi tugma */
+.mirror-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  transform: translateY(50%);
+  display: flex;
+  justify-content: center;
+}
+
+.rail-btn {
+  border: 2px solid #2a1810;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f6e4c3 0%, #eed6ae 100%);
+  color: #2a1810;
+  font-size: clamp(17px, 1.6vw, 21px);
+  font-weight: 800;
+  padding: 16px 38px;
+  cursor: pointer;
+  box-shadow: 0 10px 22px rgba(40, 20, 8, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.rail-btn:hover {
+  background: linear-gradient(180deg, #fbeed4 0%, #f2ddb8 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 26px rgba(40, 20, 8, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.rail-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 6px 12px rgba(40, 20, 8, 0.35);
+}
+
+.rail-btn:disabled {
+  cursor: progress;
+  opacity: 0.8;
+  transform: none;
+}
+
+/* Matn ustuni */
+.start-copy {
+  display: grid;
+  gap: 0;
+  align-content: center;
+}
+
+.wordmark {
   margin: 0;
-  font-size: clamp(26px, 4vw, 34px);
-  letter-spacing: 0.3px;
+  font-family: "Bodoni 72", "Didot", "Bodoni MT", Georgia, serif;
+  font-weight: 700;
+  font-size: clamp(56px, 7.2vw, 104px);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  color: #1c1712;
 }
 
-.start-help {
-  margin: 0;
-  color: var(--muted);
-  line-height: 1.5;
-  font-size: 14px;
+.descriptor {
+  margin: 14px 0 0;
+  font-size: clamp(17px, 1.5vw, 21px);
+  color: #5a4632;
 }
 
-.mode-picker {
+.promise {
+  margin: 28px 0 0;
+  max-width: 34ch;
+  font-size: clamp(16px, 1.35vw, 19px);
+  line-height: 1.55;
+  color: #3d3025;
+}
+
+.modes {
+  margin: 32px 0 0;
+  padding: 0;
+  border: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 12px;
+}
+
+.modes legend {
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #5a4632;
 }
 
 .mode-card {
   display: grid;
-  gap: 4px;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+  align-items: center;
   text-align: left;
-  padding: 14px;
+  padding: 14px 16px;
   border-radius: 12px;
-  border: 2px solid var(--line);
-  background: #fbfbfc;
-  color: var(--text);
+  border: 2px solid #c9a67e;
+  background: #fbf6ec;
+  color: #1c1712;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 
 .mode-card:hover {
-  border-color: #9fb7d6;
+  border-color: #7b4a29;
 }
 
 .mode-card.selected {
-  border-color: var(--accent);
-  background: #eef5ff;
+  border-color: #2a1810;
+  background: #2a1810;
+  color: #f1dfbf;
 }
 
-.mode-card .mode-icon {
-  font-size: 26px;
+.mode-num {
+  grid-row: span 2;
+  font-family: "Bodoni 72", "Didot", "Bodoni MT", Georgia, serif;
+  font-size: 44px;
+  line-height: 1;
 }
 
 .mode-card strong {
-  font-size: 16px;
+  font-size: 17px;
 }
 
-.mode-card span {
-  font-size: 13px;
-  color: var(--muted);
-  line-height: 1.4;
+.mode-card .mode-desc {
+  font-size: 13.5px;
+  line-height: 1.35;
+  opacity: 0.85;
 }
 
-.server-note {
-  margin: 0;
-  font-size: 13px;
-  color: var(--muted);
-  background: #f6f8fa;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px;
+.trust {
+  margin: 26px 0 0;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 15px;
   line-height: 1.45;
+  color: #3d3025;
 }
 
-.enable-btn {
-  border: 0;
-  border-radius: 10px;
-  background: var(--accent);
-  color: white;
-  font-size: 16px;
-  font-weight: 600;
-  padding: 12px 16px;
-  cursor: pointer;
-}
-
-.enable-btn:disabled {
-  opacity: 0.7;
-  cursor: wait;
+.trust svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
 }
 
 .error {
-  min-height: 22px;
-  font-size: 14px;
+  min-height: 0;
+  margin-top: 16px;
+  font-size: 15px;
+  line-height: 1.45;
   color: var(--danger);
-  line-height: 1.4;
+}
+
+.error:empty {
+  display: none;
+}
+
+.dev-note {
+  margin: 22px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #6b5a47;
+}
+
+.dev-note code {
+  font-family: "SF Mono", Menlo, Consolas, monospace;
+  font-size: 12px;
+  background: #efe4d0;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+/* Tor ekran: nom va rejim tanlovi tepada, undan keyin oyna va tugma, tushuntirish pastda. */
+@media (max-width: 900px) {
+  .start {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
+  .start-copy {
+    display: contents;
+  }
+
+  .wordmark { order: 1; }
+  .descriptor { order: 2; margin-top: -12px; }
+  .modes { order: 3; margin-top: 0; }
+  .mirror { order: 4; margin-bottom: 34px; }
+  .error { order: 5; margin-top: 0; }
+  .promise { order: 6; margin-top: 0; }
+  .trust { order: 7; margin-top: 0; }
+  .dev-note { order: 8; margin-top: 0; }
+
+  /* Kichik oynada belgilar barmoqlar ustiga tushmasin — pastki qatorga. */
+  .steps {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 12px;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    padding: 0 10px;
+  }
+
+  .step {
+    position: static;
+    white-space: nowrap;
+  }
+
+  .step-num {
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+  }
+
+  /* Qo'l namunasi oynaning yuqori qismida, belgilar uchun pastda joy qoladi. */
+  .mirror-guide {
+    top: 4%;
+    height: 58%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mirror-video,
+  .mirror-canvas,
+  .step,
+  .step-num,
+  .mirror-guide {
+    transition: none;
+  }
 }
 
 /* ---------- O'yin ekrani (fokus rejimi) ---------- */
@@ -219,8 +549,8 @@ button {
 }
 
 .mode-switch button.selected {
-  background: var(--accent);
-  color: #fff;
+  background: #2a1810;
+  color: #f1dfbf;
 }
 
 .secondary-btn,
@@ -712,10 +1042,6 @@ body[data-mode="2"] .video-overlay {
 
   body[data-mode="2"] .cam-view {
     aspect-ratio: 4 / 3;
-  }
-
-  .mode-picker {
-    grid-template-columns: 1fr;
   }
 
   /* Tor ekranda kamera oynasi taxta ustida, o'ng tomonda turadi. */

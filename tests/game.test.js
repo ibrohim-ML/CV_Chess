@@ -243,3 +243,30 @@ test("rejimni almashtirish holatni tozalaydi", () => {
   assert.equal(G.state.tracking, G.trackers.solo);
   assert.ok(!G.state.drag.active);
 });
+
+// ---------- Bosh sahifa: kamera yoqilgandan keyingi mashq ----------
+test("mashq: qo'l topiladi -> chimchiladi -> qo'yib yuboriladi -> o'yin ochiladi, figura ushlanmaydi", () => {
+  clock.now += 5000;
+  G.setMode(1);
+  G.resetGame();
+  G.state.cameraOn = true;
+  G.startWarmup();
+  assert.equal(G.state.phase, "warmup");
+  const tick = (gap, dt = 33) => {
+    clock.now += dt;
+    G.onHandResults({ multiHandLandmarks: [hand(0.5, 0.5, gap)], multiHandedness: [{ label: "Left" }] });
+    G.animationLoop(clock.now);
+  };
+  tick(OPEN);
+  assert.equal(G.state.warmup.step, 1);
+  tick(CLOSED);
+  assert.equal(G.state.warmup.step, 2);
+  tick(OPEN);
+  tick(OPEN);
+  assert.equal(G.state.warmup.step, 3);
+  assert.equal(G.state.phase, "warmup", "darhol emas, biroz kutib o'tadi");
+  tick(OPEN, 800);
+  assert.equal(G.state.phase, "game");
+  assert.ok(!G.state.drag.active);
+  G.state.cameraOn = false;
+});

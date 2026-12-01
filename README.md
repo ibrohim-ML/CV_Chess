@@ -70,7 +70,7 @@ git clone https://github.com/ibrohim-ML/CV_Chess.git
 cd CV_Chess
 
 # Start a local server
-python3 -m http.server 8000 --bind 127.0.0.1
+python3 serve.py
 ```
 
 Open **http://localhost:8000** in your browser and click **"Kamerani yoqish"** to begin.
@@ -216,7 +216,7 @@ git clone https://github.com/ibrohim-ML/CV_Chess.git
 cd CV_Chess
 
 # Mahalliy serverni ishga tushirish
-python3 -m http.server 8000 --bind 127.0.0.1
+python3 serve.py
 ```
 
 Brauzerda **http://localhost:8000** ni oching va **"Kamerani yoqish"** tugmasini bosing.
