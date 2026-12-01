@@ -10,6 +10,8 @@
 
 <p align="center">
   <a href="https://ibrohim-ml.github.io/CV_Chess/"><strong>▶ O'ynash / Play now</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#cv-chess-1">O'zbekcha</a>
 </p>
 
 <br>
@@ -18,96 +20,114 @@
 
 # CV Chess
 
-> **Camera-controlled chess game using real-time hand tracking**
+> **Camera-controlled chess, played by pinching pieces in mid-air**
 
-CV Chess is a browser-based chess game that uses **MediaPipe Hands** to track your fingers in real time. Point at pieces, pinch to grab, release to move — all without touching a thing.
+CV Chess is a browser chess game. A webcam watches your hand with **MediaPipe Hands**: the point between your thumb and index fingertips is the cursor, a pinch picks a piece up, opening your fingers puts it down. Everything runs inside the browser — the video never leaves your device.
+
+**Play it now:** **https://ibrohim-ml.github.io/CV_Chess/** (Chrome, allow the camera).
+
+---
+
+## 🆕 What's new
+
+The first version was a single HTML file with basic piece movement and simple pinch control. Since then:
+
+**Chess rules**
+- Castling on both sides, with the "not out of, through or into check" rules and rights lost after king/rook moves
+- En passant (only on the very next move)
+- Stalemate and insufficient-material draws, not just checkmate
+- Promotion to queen, rook, bishop **or** knight — pinch the piece you want on the board
+- "Yangi o‘yin" (new game) button
+
+**Hand control**
+- Cursor moved to the thumb–index midpoint, so it stays still while you pinch
+- Pinch measured relative to your palm size — works near or far from the camera
+- One Euro filter: no jitter when still, no lag when moving fast
+- The piece lands where your fingers *started* to open, and snaps to a nearby legal square ("magnet")
+- Brief tracking loss no longer drops a held piece
+
+**Modes, look and sound**
+- 1-player and 2-player modes (two hands, two camera windows)
+- New start screen: a walnut-framed camera "mirror" that teaches the gesture, then a short warm-up (hand found → pinch → release) before the game opens
+- Classic tournament look: Staunton-style SVG pieces, maple/walnut board, coordinates on the frame
+- Synthesized wooden sounds for moves, captures, castling, check and game end
+- Translucent hand shadow on the board, debug panel with FPS
+
+**Engineering**
+- Split into ES modules (`engine`, `tracking`, `pieces`, `sound`, `main`) with 34 automated tests
+- Pinned MediaPipe versions with Subresource Integrity (SRI) checks
+- Rendering only on change, so hand tracking keeps its frame rate
+- Clear camera error messages (permission, busy camera, no camera, insecure page)
+- Hosted on GitHub Pages; `serve.py` for local development without stale-cache problems
 
 ---
 
 ## ✨ Features
 
-- **Hand tracking** — the cursor sits between your thumb and index fingertips; pinch them together to grab
-- **Full chess rules** — legal moves, check, checkmate, stalemate, castling, en passant, and pawn promotion with piece choice
-- **Real-time feedback** — on-screen cursor, debug panel, and status indicators
-- **Smooth cursor** — adaptive smoothing for natural hand movement
-- **Responsive** — works on desktop and tablet browsers
-- **No build step** — pure HTML, CSS, and JavaScript; MediaPipe is loaded from a CDN (internet required)
-- **New game** — restart at any time with the "Yangi o‘yin" button
-- **1 or 2 players** — choose on the start screen or switch in the top bar. In 2-player mode White uses the right hand (stands on the right), Black the left hand (stands on the left); each player gets their own camera window
-- **Wooden sound feedback** — a synthesized wood-on-wood "tock" when a piece is placed, a double knock for captures and castling, soft wooden notes for check and game end (toggle with `M`)
-- **Hand shadow** — a translucent skeleton of your hand follows the cursor on the board
-- **Magnetic drop** — the piece lands where your fingers started to open, and snaps to a nearby legal square if released on its edge
-- **Classic tournament look** — Staunton-style SVG pieces (same on every OS), wooden board with a walnut frame, coordinates on the frame on all four sides
-- **Focus layout** — board fits the screen; debug panel hidden, toggle with `D`
+| Area | What you get |
+|------|--------------|
+| ♟ Chess | Legal moves, check, checkmate, stalemate, insufficient-material draw, castling, en passant, promotion with choice |
+| ✋ Hand control | Thumb–index cursor, palm-relative pinch, One Euro smoothing, magnetic drop, tolerance for short tracking loss |
+| 👥 Modes | **1 player:** one hand plays both sides. **2 players:** White uses the right hand and stands on the right, Black uses the left hand and stands on the left — each gets a camera window and a cursor |
+| 🎓 Onboarding | Start-screen mirror with the hand skeleton guide and a 3-step warm-up |
+| 🪵 Look | Staunton SVG pieces, wooden board with walnut frame, coordinates on all four sides |
+| 🔊 Sound | Wood-on-wood "tock" for moves, double knock for captures/castling, soft wooden notes for check and game end |
+| 🔒 Privacy | Video is processed in the browser only and never uploaded |
 
 ---
 
-## 🎮 How It Works
+## 🎮 How to play
+
+1. Open **https://ibrohim-ml.github.io/CV_Chess/** in Chrome.
+2. Choose **1** or **2** players.
+3. Click **"Kamerani yoqish"** and allow camera access.
+4. Warm-up: show your hand → pinch → release. The game opens by itself (or click **"O‘yinga o‘tish"**).
 
 | Action | Gesture |
 |--------|---------|
-| Move cursor | Move your hand (cursor is between thumb and index tips) |
-| Grab a piece | Pinch (bring thumb and index together) |
-| Release / move | Open your hand |
-| Choose promotion piece | Pinch the piece shown on the board |
+| Move the cursor | Move your hand — the cursor is between thumb and index fingertips |
+| Grab a piece | Pinch thumb and index together |
+| Move it | Keep pinching and move to the target square (it is highlighted) |
+| Drop it | Open your fingers |
+| Choose a promotion piece | Pinch the piece shown on the board |
 
-The camera feed is processed entirely in the browser via **MediaPipe**. Your hand landmarks are mapped to board coordinates, and a hysteresis-based pinch detector ensures stable grab/release transitions.
+| Key | Action |
+|-----|--------|
+| `D` | Debug panel (FPS, pinch ratio, hand data) |
+| `M` | Sound on / off |
+| `S` | Hand shadow on / off |
+
+**Tips:** good light, palm facing the camera, hand about 40–80 cm away.
 
 ---
 
-## 🧰 Tech Stack
+## 🧰 Tech stack
 
 | Layer | Technology |
 |-------|-----------|
-| Hand tracking | [MediaPipe Hands](https://developers.google.com/mediapipe/solutions/vision/hand_landmarker) |
-| Rendering | CSS Grid (board) + HTML5 Canvas (hand overlay) |
-| Camera | MediaPipe Camera Utils |
-| Logic | Vanilla JavaScript (ES6) |
+| Hand tracking | [MediaPipe Hands](https://developers.google.com/mediapipe/solutions/vision/hand_landmarker) `0.4.1675469240` + Camera Utils `0.3.1675466862`, pinned, with SRI |
+| Smoothing & gestures | One Euro filter, palm-relative pinch with hysteresis, handedness-based player assignment |
+| Chess engine | Pure JavaScript module (`js/engine.js`), no browser APIs |
+| Rendering | CSS Grid board, inline SVG pieces, Canvas 2D for the hand skeleton and shadow |
+| Sound | Web Audio API — every sound is synthesized, no audio files |
+| Code | Vanilla JavaScript, native ES modules, no frameworks, no build step |
+| Tests | Node.js built-in `node:test` (34 tests) |
+| Hosting | GitHub Pages (static) |
+| Local server | `serve.py` (Python standard library, no-cache headers) |
 
 ---
 
-## 🚀 Getting Started
-
-**Play online:** open **https://ibrohim-ml.github.io/CV_Chess/** in Chrome, allow the camera, and play — nothing to install.
-
-To run it on your own computer:
+## 🚀 Run locally
 
 ```bash
-# Clone the repository
 git clone https://github.com/ibrohim-ML/CV_Chess.git
 cd CV_Chess
-
-# Start a local server
 python3 serve.py
 ```
 
-Open **http://localhost:8000** in your browser and click **"Kamerani yoqish"** to begin.
+Open **http://localhost:8000**. The camera only works on `localhost` or HTTPS, and ES modules don't load from `file://`, so always use the server. If port 8000 is busy, run `python3 serve.py 8080`.
 
-> **Note:** Camera access requires **localhost** or **HTTPS**. Use the local server above — do not open the file directly (`file://`).
-
----
-
-## 📁 Project Structure
-
-```
-CV_Chess/
-├── index.html          # Page markup only
-├── css/style.css       # All styles
-├── js/
-│   ├── engine.js       # Chess rules (pure, no browser APIs)
-│   ├── tracking.js     # Hand tracking: filter, pinch, hand assignment
-│   ├── pieces.js       # Staunton-style SVG pieces
-│   ├── sound.js        # Synthesized wooden sounds (Web Audio)
-│   └── main.js         # UI, rendering, camera — wires everything together
-├── tests/              # node:test suites (engine, tracking, full game flow)
-├── package.json        # only "type": "module" and the test script — no dependencies
-└── README.md
-```
-
-Native ES modules (`<script type="module">`) — no build tools, no bundlers, no frameworks, nothing to install.
-Modules don't load over `file://`, so always open the game through the local server.
-
-Run the tests (Node 20+):
+Run the tests (Node.js 20+):
 
 ```bash
 node --test tests/
@@ -115,82 +135,133 @@ node --test tests/
 
 ---
 
-## 🧠 Architecture
+## 📁 Project structure
 
-The game runs a `requestAnimationFrame` loop that:
-
-1. Reads the latest hand landmarks from MediaPipe
-2. Maps normalized coordinates to board-local pixel space
-3. Applies a One Euro filter (low jitter when still, low lag when moving)
-4. Detects pinch relative to hand size (tip distance / palm length: ON < 0.25, OFF > 0.36), so it works at any distance from the camera; release must hold for 2 frames
-5. Computes legal moves using a full chess engine (pseudo-legal → king-safe filter)
-6. Renders the board, cursor, drag ghost, and UI overlays
-
-The chess engine includes:
-
-- All piece movement logic (pawn, knight, bishop, rook, queen, king)
-- Sliding-piece ray casting with early termination
-- Check detection via attacker square scanning
-- Legal move filtering (cannot move into check)
-- Castling (with "not through check" rules) and en passant
-- Checkmate, stalemate, and insufficient-material draw detection
-- Pawn promotion to queen, rook, bishop, or knight
+```
+CV_Chess/
+├── index.html          # Page markup (start screen + game screen)
+├── css/style.css       # All styles
+├── js/
+│   ├── engine.js       # Chess rules (pure, no browser APIs)
+│   ├── tracking.js     # Hand tracking: filter, pinch, hand assignment
+│   ├── pieces.js       # Staunton-style SVG pieces
+│   ├── sound.js        # Synthesized wooden sounds (Web Audio)
+│   └── main.js         # UI, rendering, camera, warm-up — wires everything together
+├── tests/              # node:test suites: engine, tracking, full game flow
+├── serve.py            # Local dev server without browser caching
+├── package.json        # "type": "module" and the test script — no dependencies
+├── PRODUCT.md          # Who it is for and what it must do
+├── DESIGN.md           # Colours, type, components and motion
+└── LICENSE
+```
 
 ---
 
-## 🧪 Browser Support
+## 🧠 Architecture
+
+On every camera frame MediaPipe returns 21 hand landmarks. `tracking.js` takes the thumb–index midpoint, maps it to the board, smooths it with a One Euro filter and decides whether you are pinching (tip distance ÷ palm length: on below 0.25, off above 0.36 for two frames). `main.js` turns pinch edges into grab and drop, asks `engine.js` for legal moves, and redraws the board, shadow and status **only when something changed**, so MediaPipe — which shares the main thread — keeps its frame rate.
+
+The engine generates pseudo-legal moves, filters out those that leave the king in check, tracks castling rights and the en passant square, and evaluates each position as ongoing, checkmate, stalemate or insufficient material.
+
+---
+
+## 🧪 Browser support
 
 | Browser | Status |
 |---------|--------|
-| Chrome | ✅ Fully supported |
-| Firefox | ✅ Supported |
-| Safari | ⚠️ May require localhost |
-| Edge | ✅ Supported |
+| Chrome (desktop) | ✅ Tested |
+| Edge | Expected to work (Chromium), not tested |
+| Firefox, Safari | Not tested yet |
 
 <br>
 
 <h1 align="center">♚ CV Chess ♔</h1>
 <p align="center"><em>Sensorlarsiz. Intuitiv. Shaxmat.</em></p>
 <p align="center">Shaxmat taxtasini faqat qo'lingiz bilan boshqaring —<br>sichqoncha, klaviatura yoki sensor kerak emas. Faqat siz va kamera.</p>
+<p align="center"><a href="https://ibrohim-ml.github.io/CV_Chess/"><strong>▶ O'ynash</strong></a></p>
 
 ---
 
 ## CV Chess
 
-> **Real vaqt rejimida qo'l tracking orqali boshqariladigan veb-shaxmat**
+> **Figuralarni havoda chimchib o'ynaladigan, kamera bilan boshqariladigan shaxmat**
 
-CV Chess — bu **MediaPipe Hands** yordamida barmoqlaringizni real vaqtda kuzatib, shaxmat o'ynash imkonini beruvchi brauzer ilovasi. Barmoq bilan ko'rsatasiz, chimchib ushlaysiz, qo'yib yuborib yurish qilasiz — hech narsaga tegmasdan.
+CV Chess — brauzerda ishlaydigan shaxmat o'yini. Veb-kamera **MediaPipe Hands** yordamida qo'lingizni kuzatadi: bosh va ko'rsatkich barmoq uchlari o'rtasi — kursor, chimchish — figurani ushlash, barmoqlarni ochish — qo'yish. Hammasi brauzerning o'zida ishlaydi, video qurilmangizdan chiqmaydi.
+
+**Hoziroq o'ynang:** **https://ibrohim-ml.github.io/CV_Chess/** (Chrome, kameraga ruxsat bering).
+
+---
+
+## 🆕 Nimalar yangilandi
+
+Birinchi versiya bitta HTML fayldan iborat bo'lib, unda oddiy yurishlar va sodda chimchish bor edi. Shundan beri:
+
+**Shaxmat qoidalari**
+- Ikki tomonga rokirovka: shox ostida, shox ostidan o'tib yoki shox ostiga rokirovka qilinmaydi; shoh yoki rux yurgach huquq yo'qoladi
+- En passant (faqat keyingi yurishda)
+- Matdan tashqari pat va figura yetishmasligi sababli durang
+- Piyodani farzin, rux, fil **yoki** otga aylantirish — kerakli figurani taxtada chimchiysiz
+- "Yangi o‘yin" tugmasi
+
+**Qo'l bilan boshqarish**
+- Kursor bosh va ko'rsatkich barmoq o'rtasiga ko'chdi — chimchilaganda joyidan qimirlamaydi
+- Chimchish kaft o'lchamiga nisbatan o'lchanadi — kameraga yaqin ham, uzoq ham ishlaydi
+- One Euro filtri: qo'l tinch turganda titramaydi, tez harakatda kechikmaydi
+- Figura barmoqlar *ochila boshlagan* joyga tushadi va yaqindagi qonuniy katakka "magnit" bilan tortiladi
+- Qo'l bir lahza ko'rinmay qolsa, ushlangan figura tushib ketmaydi
+
+**Rejimlar, ko'rinish va ovoz**
+- 1 kishilik va 2 kishilik rejim (ikki qo'l, ikki kamera oynasi)
+- Yangi bosh sahifa: harakatni o'rgatadigan yong'och ramkali kamera "ko'zgusi", o'yindan oldin qisqa mashq (qo'l topildi → chimchish → qo'yib yuborish)
+- Klassik musobaqa ko'rinishi: Staunton uslubidagi SVG figuralar, zarang/yong'och taxta, ramkadagi koordinatalar
+- Yurish, olish, rokirovka, shox va o'yin tugashi uchun yog'och ovozlar
+- Taxtada qo'lning yarim shaffof soyasi, FPS ko'rsatadigan nosozlik paneli
+
+**Texnik tomoni**
+- Kod modullarga bo'lindi (`engine`, `tracking`, `pieces`, `sound`, `main`), 34 ta avtomatik test
+- MediaPipe versiyalari qat'iy belgilangan va SRI bilan tekshiriladi
+- Sahifa faqat o'zgarish bo'lganda qayta chiziladi — qo'l kuzatuvi tezligi saqlanadi
+- Kamera xatolari tushunarli: ruxsat yo'q, kamera band, kamera topilmadi, xavfsiz bo'lmagan sahifa
+- GitHub Pages'da joylashtirildi; kompyuterda ishlatish uchun keshsiz `serve.py`
 
 ---
 
 ## ✨ Xususiyatlar
 
-- **Qo'l tracking** — kursor bosh va ko'rsatkich barmoq uchlari o'rtasida turadi; ularni chimchib ushlaysiz
-- **To'liq shaxmat qoidalari** — qonuniy yurishlar, shox, shox-mat, pat, rokirovka, en passant va piyodani tanlangan figuraga aylantirish
-- **Real vaqt rejimi** — ekrandagi kursor, debug paneli va holat ko'rsatkichlari
-- **Silliq kursor** — moslashuvchan tekislash tabiiy harakat uchun
-- **Responsiv** — desktop va planshet brauzerlarida ishlaydi
-- **Build kerak emas** — sof HTML, CSS va JavaScript; MediaPipe CDN dan yuklanadi (internet kerak)
-- **Yangi o'yin** — "Yangi o‘yin" tugmasi bilan istalgan payt qaytadan boshlash
-- **1 yoki 2 kishi** — boshlang'ich ekranda tanlanadi yoki yuqori paneldan almashtiriladi. 2 kishilik rejimda oq — o'ng qo'l (o'ngda turadi), qora — chap qo'l (chapda turadi); har bir o'yinchiga alohida kamera oynasi
-- **Yog'och ovozlar** — dona taxtaga qo'yilganda yog'ochning "tiq" ovozi, olish va rokirovkada ikki marta urilish, shoh va o'yin tugashida yumshoq yog'och ohanglar (`M` — yoqish/o'chirish)
-- **Qo'l soyasi** — taxta ustida kursor bilan birga qo'lingizning yarim shaffof skeleti harakatlanadi
-- **Magnitli qo'yish** — figura barmoqlar ochila boshlagan joyga tushadi, katak chetida qo'yilsa yaqindagi qonuniy katakka tortiladi
-- **Klassik musobaqa ko'rinishi** — Staunton uslubidagi SVG figuralar (har qanday tizimda bir xil), yong'oq ramkali yog'och taxta, harf va raqamlar ramkada, to'rt tomonda
-- **Fokus ko'rinishi** — taxta ekranga sig'adi; nosozlik paneli yashirin, `D` bilan ochiladi
+| Yo'nalish | Nima bor |
+|-----------|----------|
+| ♟ Shaxmat | Qonuniy yurishlar, shox, mat, pat, figura yetishmasligi, rokirovka, en passant, tanlab aylantirish |
+| ✋ Qo'l bilan boshqarish | Barmoqlar o'rtasidagi kursor, kaftga nisbatan chimchish, One Euro silliqlash, magnitli qo'yish |
+| 👥 Rejimlar | **1 kishi:** bitta qo'l ikkala tomon uchun. **2 kishi:** oq — o'ng qo'l (o'ngda turadi), qora — chap qo'l (chapda turadi); har biriga kamera oynasi va kursor |
+| 🎓 O'rgatish | Bosh sahifada qo'l skeleti namunasi va 3 qadamli mashq |
+| 🪵 Ko'rinish | Staunton SVG figuralar, yong'och ramkali yog'och taxta, to'rt tomonda koordinatalar |
+| 🔊 Ovoz | Yurishda yog'och "tiq", olish va rokirovkada ikki zarb, shox va o'yin oxirida yumshoq ohang |
+| 🔒 Maxfiylik | Video faqat brauzerda qayta ishlanadi, hech qayerga yuborilmaydi |
 
 ---
 
-## 🎮 Qanday ishlaydi
+## 🎮 Qanday o'ynaladi
+
+1. Chrome'da **https://ibrohim-ml.github.io/CV_Chess/** ni oching.
+2. **1** yoki **2** kishilik rejimni tanlang.
+3. **"Kamerani yoqish"** ni bosing va kameraga ruxsat bering.
+4. Mashq: qo'lni ko'rsating → chimching → qo'yib yuboring. O'yin o'zi ochiladi (yoki **"O‘yinga o‘tish"** ni bosing).
 
 | Harakat | Imo-ishora |
 |---------|------------|
-| Kursorni harakatlantirish | Qo'lni siljitish (kursor bosh va ko'rsatkich barmoq uchlari o'rtasida) |
-| Figurani ushlash | Chimchish (bosh va ko'rsatkich barmoqni birlashtirish) |
-| Qo'yib yuborish / yurish | Qo'lni ochish |
-| Piyoda aylanadigan figurani tanlash | Taxtada ko'rsatilgan figurani chimchish |
+| Kursorni siljitish | Qo'lni siljiting — kursor bosh va ko'rsatkich barmoq uchlari o'rtasida |
+| Figurani ushlash | Bosh va ko'rsatkich barmoqni chimching |
+| Yurish | Chimchigan holda kerakli katakka olib boring (u yoritiladi) |
+| Qo'yish | Barmoqlarni oching |
+| Aylantirish figurasini tanlash | Taxtada ko'rsatilgan figurani chimching |
 
-Kamera tasviri to'liq brauzer ichida **MediaPipe** orqali qayta ishlanadi. Qo'l nuqtalari taxta koordinatalariga moslashtiriladi va maxsus detektor barqaror ushlash/qo'yib yuborishni ta'minlaydi.
+| Tugma | Vazifasi |
+|-------|----------|
+| `D` | Nosozlik paneli (FPS, chimchish nisbati, qo'l ma'lumotlari) |
+| `M` | Ovozni yoqish / o'chirish |
+| `S` | Qo'l soyasini yoqish / o'chirish |
+
+**Maslahat:** yorug'lik yaxshi bo'lsin, kaft kameraga qarasin, qo'l kameradan taxminan 40–80 sm uzoqlikda bo'lsin.
 
 ---
 
@@ -198,55 +269,29 @@ Kamera tasviri to'liq brauzer ichida **MediaPipe** orqali qayta ishlanadi. Qo'l 
 
 | Qatlam | Texnologiya |
 |--------|-------------|
-| Qo'l tracking | [MediaPipe Hands](https://developers.google.com/mediapipe/solutions/vision/hand_landmarker) |
-| Chizish | CSS Grid (taxta) + HTML5 Canvas (qo'l skeleti) |
-| Kamera | MediaPipe Camera Utils |
-| Logika | Sof JavaScript (ES6) |
+| Qo'l kuzatuvi | [MediaPipe Hands](https://developers.google.com/mediapipe/solutions/vision/hand_landmarker) `0.4.1675469240` + Camera Utils `0.3.1675466862`, qat'iy versiya, SRI bilan |
+| Silliqlash va imo-ishora | One Euro filtri, gisterezisli kaftga nisbatan chimchish, o'yinchilarni qo'l turiga qarab ajratish |
+| Shaxmat dvigateli | Toza JavaScript moduli (`js/engine.js`), brauzerga bog'liq emas |
+| Chizish | CSS Grid taxta, SVG figuralar, qo'l skeleti va soyasi uchun Canvas 2D |
+| Ovoz | Web Audio API — barcha ovozlar dasturda hosil qilinadi, audio fayl yo'q |
+| Kod | Sof JavaScript, brauzerning o'z ES modullari, framework va build yo'q |
+| Testlar | Node.js'ning o'z `node:test` vositasi (34 ta test) |
+| Xosting | GitHub Pages (statik sayt) |
+| Mahalliy server | `serve.py` (Python standart kutubxonasi, keshsiz) |
 
 ---
 
-## 🚀 Ishga tushirish
-
-**Onlayn o'ynash:** Chrome'da **https://ibrohim-ml.github.io/CV_Chess/** ni oching, kameraga ruxsat bering va o'ynang — hech narsa o'rnatish shart emas.
-
-O'z kompyuteringizda ishga tushirish:
+## 🚀 Kompyuterda ishga tushirish
 
 ```bash
-# Reponi klonlash
 git clone https://github.com/ibrohim-ML/CV_Chess.git
 cd CV_Chess
-
-# Mahalliy serverni ishga tushirish
 python3 serve.py
 ```
 
-Brauzerda **http://localhost:8000** ni oching va **"Kamerani yoqish"** tugmasini bosing.
+Brauzerda **http://localhost:8000** ni oching. Kamera faqat `localhost` yoki HTTPS'da ishlaydi, ES modullar esa `file://` orqali yuklanmaydi — shuning uchun doim server orqali oching. 8000-port band bo'lsa: `python3 serve.py 8080`.
 
-> **Eslatma:** Kamera ishlashi uchun **localhost** yoki **HTTPS** kerak. Faylni to'g'ridan-to'g'ri (`file://`) ochmang.
-
----
-
-## 📁 Loyiha tuzilishi
-
-```
-CV_Chess/
-├── index.html          # faqat sahifa tuzilishi
-├── css/style.css       # barcha stillar
-├── js/
-│   ├── engine.js       # shaxmat qoidalari (brauzerga bog'liq emas)
-│   ├── tracking.js     # qo'l kuzatuvi: filtr, chimchish, qo'llarni ajratish
-│   ├── pieces.js       # Staunton uslubidagi SVG figuralar
-│   ├── sound.js        # yog'och ovozlar (Web Audio)
-│   └── main.js         # interfeys, chizish, kamera — hammasini bog'laydi
-├── tests/              # node:test testlari (qoidalar, kuzatuv, to'liq o'yin oqimi)
-├── package.json        # faqat "type": "module" va test buyrug'i — kutubxona yo'q
-└── README.md
-```
-
-Brauzerning o'z modullari (`<script type="module">`) ishlatiladi — build tool, bundler, framework yoki o'rnatiladigan narsa yo'q.
-Modullar `file://` orqali ochilmaydi, shuning uchun o'yinni doim mahalliy server orqali oching.
-
-Testlarni ishga tushirish (Node 20+):
+Testlar (Node.js 20+):
 
 ```bash
 node --test tests/
@@ -254,35 +299,40 @@ node --test tests/
 
 ---
 
-## 🧠 Arxitektura
+## 📁 Loyiha tuzilishi
 
-O'yin `requestAnimationFrame` orqali doimiy siklda ishlaydi:
-
-1. MediaPipe dan oxirgi qo'l nuqtalarini oladi
-2. Normalizatsiyalangan koordinatalarni taxta piksellariga moslashtiradi
-3. One Euro filtri qo'llaydi (qo'l tinch turganda titramaydi, tez harakatda kechikmaydi)
-4. Chimchishni qo'l o'lchamiga nisbatan aniqlaydi (uchlar masofasi / kaft uzunligi: ON < 0.25, OFF > 0.36), shuning uchun kameradan istalgan masofada ishlaydi; qo'yib yuborish 2 kadr davomida tasdiqlanadi
-5. To'liq shaxmat dvigateli orqali qonuniy yurishlarni hisoblaydi
-6. Taxta, kursor, sudrab olib yurish va UI elementlarini chizadi
-
-Shaxmat dvigateli quyidagilarni o'z ichiga oladi:
-
-- Barcha figuralar yurish mantig'i (piyoda, ot, fil, rux, farzin, shoh)
-- Sliding figuralar uchun nur otish
-- Shoxni aniqlash
-- Qonuniy yurishlarni filtrlash (shox ostida qoladigan yurishlarni bloklash)
-- Rokirovka (shox ostidan o'tmaslik qoidasi bilan) va en passant
-- Shox-mat, pat va figura yetishmasligi sababli durangni aniqlash
-- Piyodani farzin, rux, fil yoki otga aylantirish
+```
+CV_Chess/
+├── index.html          # sahifa tuzilishi (bosh sahifa + o'yin)
+├── css/style.css       # barcha stillar
+├── js/
+│   ├── engine.js       # shaxmat qoidalari (brauzerga bog'liq emas)
+│   ├── tracking.js     # qo'l kuzatuvi: filtr, chimchish, qo'llarni ajratish
+│   ├── pieces.js       # Staunton uslubidagi SVG figuralar
+│   ├── sound.js        # yog'och ovozlar (Web Audio)
+│   └── main.js         # interfeys, chizish, kamera, mashq — hammasini bog'laydi
+├── tests/              # node:test testlari: qoidalar, kuzatuv, to'liq o'yin oqimi
+├── serve.py            # keshsiz mahalliy server
+├── package.json        # "type": "module" va test buyrug'i — kutubxona yo'q
+├── PRODUCT.md          # loyiha kim uchun va nima qilishi kerak
+├── DESIGN.md           # ranglar, shriftlar, komponentlar, animatsiya
+└── LICENSE
+```
 
 ---
 
-## 🧪 Brauzer qo'llab-quvvatlashi
+## 🧠 Arxitektura
+
+Har bir kamera kadrida MediaPipe qo'lning 21 ta nuqtasini beradi. `tracking.js` bosh va ko'rsatkich barmoq uchlari o'rtasini taxtaga moslaydi, One Euro filtri bilan silliqlaydi va chimchish bor-yo'qligini aniqlaydi (uchlar masofasi ÷ kaft uzunligi: 0.25 dan kichik — yoqiladi, ikki kadr davomida 0.36 dan katta — o'chadi). `main.js` chimchishni ushlash va qo'yishga aylantiradi, qonuniy yurishlarni `engine.js` dan so'raydi va taxta, soya hamda holat satrini **faqat biror narsa o'zgarganda** qayta chizadi — shunda asosiy oqimni baham ko'radigan MediaPipe tezligini yo'qotmaydi.
+
+Dvigatel avval barcha yurishlarni hosil qiladi, keyin shohni shox ostida qoldiradiganlarini olib tashlaydi, rokirovka huquqlari va en passant katagini kuzatadi hamda har bir pozitsiyani baholaydi: o'yin davom etmoqda, mat, pat yoki figura yetishmasligi.
+
+---
+
+## 🧪 Brauzerlar
 
 | Brauzer | Holati |
 |---------|--------|
-| Chrome | ✅ To'liq qo'llab-quvvatlanadi |
-| Firefox | ✅ Qo'llab-quvvatlanadi |
-| Safari | ⚠️ Localhost talab qilinishi mumkin |
-| Edge | ✅ Qo'llab-quvvatlanadi |
-
+| Chrome (kompyuter) | ✅ Sinalgan |
+| Edge | Ishlashi kutiladi (Chromium), sinalmagan |
+| Firefox, Safari | Hali sinalmagan |
