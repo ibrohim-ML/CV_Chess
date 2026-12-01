@@ -1,0 +1,9 @@
+{
+  "name": "cv-chess",
+  "private": true,
+  "description": "Qo'l bilan boshqariladigan shaxmat (MediaPipe Hands). Hech qanday kutubxona o'rnatish shart emas.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}
