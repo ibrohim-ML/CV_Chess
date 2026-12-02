@@ -204,6 +204,31 @@ test("yurishlar UCI ro'yxatida yig'iladi, aylantirish harf bilan, yangi o'yinda 
   assert.deepEqual(G.state.moves, []);
 });
 
+// Taxta aylantirilganda katakning ekrandagi markazi (taxta [0..1] koordinatasida).
+const centerFlipped = (s) => { const p = sq(s); return [(7 - p.col + 0.5) / 8, (7 - p.row + 0.5) / 8]; };
+
+function soloMoveAt(centerFn, from, to) {
+  let [x, y] = soloCam(...centerFn(from));
+  hold(x, y, OPEN, 15);
+  solo(x, y, CLOSED);
+  [x, y] = soloCam(...centerFn(to));
+  hold(x, y, CLOSED, 15);
+  hold(x, y, OPEN, 2);
+}
+
+test("aylantirilgan taxta: ekrandagi joy to'g'ri katakka mos keladi", () => {
+  freshSolo();
+  G.setOrientation("b");
+  assert.equal(G.state.orientation, "b");
+  soloMoveAt(centerFlipped, "e2", "e4");
+  assert.equal(pieceAt("e4"), "wP");
+  soloMoveAt(centerFlipped, "g8", "f6");
+  assert.equal(pieceAt("f6"), "bN");
+  G.setOrientation("w");
+  soloMove("d2", "d4");
+  assert.equal(pieceAt("d4"), "wP");
+});
+
 // ---------- Ikki kishilik rejim ----------
 const R = "Left";  // odamning o'ng qo'li (kadr ko'zgulanmagani uchun MediaPipe "Left" deydi)
 const L = "Right";

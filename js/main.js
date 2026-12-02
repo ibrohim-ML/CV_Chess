@@ -98,6 +98,8 @@ const state = {
   phase: "start",
   warmup: { step: 0, enterAt: 0 },
   boardVersion: 0,
+  // Taxtaning pastida turgan rang: "b" bo'lsa taxta 180° aylantirib ko'rsatiladi.
+  orientation: "w",
   showShadow: true,
   // Tezlik o'lchovi: ekran kadrlari va qo'l modeli natijalari soni (sekundiga).
   perf: { frames: 0, results: 0, since: 0, renderFps: 0, modelFps: 0 },
@@ -142,29 +144,54 @@ function setText(el, text) {
 function initBoardDom() {
   const frag = document.createDocumentFragment();
   squareEls.length = 0;
-  for (let row = 0; row < 8; row += 1) {
-    for (let col = 0; col < 8; col += 1) {
-      const square = document.createElement("div");
-      square.className = "square " + (((row + col) % 2 === 0) ? "light" : "dark");
-      square.dataset.row = String(row);
-      square.dataset.col = String(col);
-
-      const pieceEl = document.createElement("span");
-      pieceEl.className = "piece";
-
-      square.appendChild(pieceEl);
-      frag.appendChild(square);
-      squareEls.push({ sq: square, pieceSpan: pieceEl, row, col });
-    }
+  for (let i = 0; i < 64; i += 1) {
+    const square = document.createElement("div");
+    // Rang ko'rsatish joyiga bog'liq: aylantirilganda ham (7-r)+(7-c) juftligi o'zgarmaydi.
+    square.className = "square " + (((Math.floor(i / 8) + (i % 8)) % 2 === 0) ? "light" : "dark");
+    const pieceEl = document.createElement("span");
+    pieceEl.className = "piece";
+    square.appendChild(pieceEl);
+    frag.appendChild(square);
+    squareEls.push({ sq: square, pieceSpan: pieceEl, row: 0, col: 0 });
   }
   boardEl.innerHTML = "";
   boardEl.appendChild(frag);
+  applyOrientation();
+}
 
-  // Ramkadagi harf va raqamlar (to'rt tomonda).
+// Ko'rsatish katagi <-> ichki katak (o'z-o'ziga teskari).
+function orient(square) {
+  return state.orientation === "b"
+    ? { row: 7 - square.row, col: 7 - square.col }
+    : { row: square.row, col: square.col };
+}
+
+// Har bir DOM katakka ichki (row, col) beriladi va ramkadagi harf/raqamlar tartibi yangilanadi.
+function applyOrientation() {
+  squareEls.forEach((s, i) => {
+    const inner = orient({ row: Math.floor(i / 8), col: i % 8 });
+    s.row = inner.row;
+    s.col = inner.col;
+    s.sq.dataset.row = String(inner.row);
+    s.sq.dataset.col = String(inner.col);
+  });
+  const flipped = state.orientation === "b";
+  const files = flipped ? FILES.slice().reverse() : FILES;
+  const ranks = ["8", "7", "6", "5", "4", "3", "2", "1"];
   document.querySelectorAll(".frame-labels").forEach((box) => {
-    const labels = box.classList.contains("files") ? FILES : ["8", "7", "6", "5", "4", "3", "2", "1"];
+    const labels = box.classList.contains("files") ? files : (flipped ? ranks.slice().reverse() : ranks);
     box.innerHTML = labels.map((l) => "<span>" + l + "</span>").join("");
   });
+}
+
+function setOrientation(color) {
+  const next = color === "b" ? "b" : "w";
+  if (state.orientation === next) return;
+  state.orientation = next;
+  applyOrientation();
+  state.lastHoverKey = undefined;
+  state.boardVersion += 1;
+  renderBoard();
 }
 
 // Joriy pozitsiyaning taxtadan tashqari qismi: rokirovka huquqlari va en passant katagi.
@@ -234,7 +261,14 @@ function cursorToSquare(x, y) {
   const cell = size / 8;
   const col = clamp(Math.floor(x / cell), 0, 7);
   const row = clamp(Math.floor(y / cell), 0, 7);
-  return { row, col };
+  return orient({ row, col });
+}
+
+// Ichki katakning taxtadagi markazi (piksel, ko'rsatish koordinatasida).
+function squareCenterPx(row, col) {
+  const cell = boardSizePx() / 8;
+  const d = orient({ row, col });
+  return { x: (d.col + 0.5) * cell, y: (d.row + 0.5) * cell };
 }
 
 function choosePromotionAtCursor() {
@@ -266,11 +300,9 @@ function startGrab() {
   state.drag.from = { row, col };
   state.drag.piece = piece;
 
-  const cell = boardSizePx() / 8;
-  const centerX = (col + 0.5) * cell;
-  const centerY = (row + 0.5) * cell;
-  state.drag.offsetX = centerX - state.tracking.smoothX;
-  state.drag.offsetY = centerY - state.tracking.smoothY;
+  const center = squareCenterPx(row, col);
+  state.drag.offsetX = center.x - state.tracking.smoothX;
+  state.drag.offsetY = center.y - state.tracking.smoothY;
   sfx.grab();
 }
 
@@ -338,7 +370,8 @@ function snapToTarget(x, y) {
   let best = null;
   let bestDist = Infinity;
   state.validTargets.forEach((m) => {
-    const d = Math.hypot((m.col + 0.5) * cell - x, (m.row + 0.5) * cell - y);
+    const c = squareCenterPx(m.row, m.col);
+    const d = Math.hypot(c.x - x, c.y - y);
     if (d < bestDist) {
       bestDist = d;
       best = m;
@@ -480,7 +513,8 @@ function updateCursorAndHover(nowTs) {
   if (hoverKey !== state.lastHoverKey) {
     state.lastHoverKey = hoverKey;
     if (state.hoveredSquare) {
-      hoverMarkEl.style.transform = "translate(" + (state.hoveredSquare.col * 100) + "%, " + (state.hoveredSquare.row * 100) + "%)";
+      const d = orient(state.hoveredSquare);
+      hoverMarkEl.style.transform = "translate(" + (d.col * 100) + "%, " + (d.row * 100) + "%)";
       hoverMarkEl.style.display = "block";
     } else {
       hoverMarkEl.style.display = "none";
@@ -750,7 +784,7 @@ let lastDebugTs = 0;
 
 function uiStateKey() {
   const parts = [state.mode, state.turn, state.boardVersion, state.drag.active, state.promotion ? 1 : 0,
-    state.gameOver, state.cameraOn, state.trackingError, state.showShadow];
+    state.gameOver, state.cameraOn, state.trackingError, state.showShadow, state.orientation];
   trackersInUse().forEach((t) => parts.push(t.resultSeq, t.handDetected, t.pinch));
   return parts.join("|");
 }
@@ -979,6 +1013,7 @@ boot();
 
 // Faqat testlar uchun (tests/*.test.js): o'yin holatiga tashqaridan qarash va kadrlarni qo'lda yuborish.
 export const __test = {
+  setOrientation,
   state,
   trackers,
   setMode,
