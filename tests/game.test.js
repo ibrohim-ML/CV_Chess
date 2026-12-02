@@ -185,6 +185,25 @@ test("mat bo'lganda o'yin tugaydi va matn to'g'ri", () => {
   assert.equal(pieceAt("e1"), "wK");
 });
 
+test("yurishlar UCI ro'yxatida yig'iladi, aylantirish harf bilan, yangi o'yinda tozalanadi", () => {
+  freshSolo();
+  soloMove("e2", "e4");
+  soloMove("e7", "e5");
+  assert.deepEqual(G.state.moves, ["e2e4", "e7e5"]);
+
+  const empty = Array.from({ length: 8 }, () => Array(8).fill(null));
+  empty[7][0] = "wK"; empty[0][7] = "bK"; empty[1][1] = "wP";   // a1, h8, b7
+  G.state.board = empty;
+  G.state.turn = "w";
+  G.state.castling = { wK: false, wQ: false, bK: false, bQ: false };
+  const to = G.getLegalMoves(1, 1).find((m) => m.row === 0 && m.col === 1);
+  G.commitMove({ row: 1, col: 1 }, to, "N");
+  assert.equal(G.state.moves.at(-1), "b7b8n");
+
+  G.resetGame();
+  assert.deepEqual(G.state.moves, []);
+});
+
 // ---------- Ikki kishilik rejim ----------
 const R = "Left";  // odamning o'ng qo'li (kadr ko'zgulanmagani uchun MediaPipe "Left" deydi)
 const L = "Right";

@@ -27,6 +27,7 @@ import {
   processHand
 } from "./tracking.js";
 import { HAND_STYLES, cameraHandPoints, paintHand } from "./handShadow.js";
+import { moveToUci } from "./ai/uci.js";
 import { setPiece } from "./pieces.js";
 import { sfx } from "./sound.js";
 
@@ -104,6 +105,8 @@ const state = {
   turn: "w",
   castling: createInitialCastling(),
   enPassant: null,
+  // O'yindagi barcha yurishlar UCI ko'rinishida ("e2e4", "e7e8q"): Stockfish va online sinxronlash uchun.
+  moves: [],
   promotion: null,
   cameraOn: false,
   trackingError: "",
@@ -288,6 +291,7 @@ function commitMove(from, to, promoType = "Q") {
   const movingPiece = state.board[from.row][from.col];
   const isCapture = Boolean(state.board[to.row][to.col]) || Boolean(to.enPassant);
   const isPromotion = isPromotionMove(movingPiece, to);
+  state.moves.push(moveToUci(from, to, isPromotion ? promoType : null));
   state.board = applyMoveOnBoard(state.board, from, to, promoType);
   state.boardVersion += 1;
   state.castling = nextCastlingRights(state.castling, from, to, movingPiece);
@@ -318,6 +322,7 @@ function resetGame() {
   state.castling = createInitialCastling();
   state.enPassant = null;
   state.promotion = null;
+  state.moves = [];
   updateGameStateFlags();
   renderBoard();
   updateStatusLine();
