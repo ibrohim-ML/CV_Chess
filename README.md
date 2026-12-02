@@ -48,6 +48,7 @@ The first version was a single HTML file with basic piece movement and simple pi
 
 **Modes, look and sound**
 - 1-player and 2-player modes (two hands, two camera windows)
+- Play against Stockfish 19 (five levels, your choice of colour); the computer moves with its own animated hand
 - New start screen: a walnut-framed camera "mirror" that teaches the gesture, then a short warm-up (hand found → pinch → release) before the game opens
 - Classic tournament look: Staunton-style SVG pieces, maple/walnut board, coordinates on the frame
 - Synthesized wooden sounds for moves, captures, castling, check and game end
@@ -69,6 +70,7 @@ The first version was a single HTML file with basic piece movement and simple pi
 | ♟ Chess | Legal moves, check, checkmate, stalemate, insufficient-material draw, castling, en passant, promotion with choice |
 | ✋ Hand control | Thumb–index cursor, palm-relative pinch, One Euro smoothing, magnetic drop, tolerance for short tracking loss |
 | 👥 Modes | **1 player:** one hand plays both sides. **2 players:** White uses the right hand and stands on the right, Black uses the left hand and stands on the left — each gets a camera window and a cursor |
+| 🤖 Computer | **1 player → Computer:** play White, Black or a random side against Stockfish 19, five levels; the computer moves with its own animated hand |
 | 🎓 Onboarding | Start-screen mirror with the hand skeleton guide and a 3-step warm-up |
 | 🪵 Look | Staunton SVG pieces, wooden board with walnut frame, coordinates on all four sides |
 | 🔊 Sound | Wood-on-wood "tock" for moves, double knock for captures/castling, soft wooden notes for check and game end |
@@ -79,7 +81,7 @@ The first version was a single HTML file with basic piece movement and simple pi
 ## 🎮 How to play
 
 1. Open **https://ibrohim-ml.github.io/CV_Chess/** in Chrome.
-2. Choose **1** or **2** players.
+2. Choose **1** or **2** players. In 1-player mode you can pick **Computer**, plus your colour and level.
 3. Click **"Kamerani yoqish"** and allow camera access.
 4. Warm-up: show your hand → pinch → release. The game opens by itself (or click **"O‘yinga o‘tish"**).
 
@@ -108,10 +110,11 @@ The first version was a single HTML file with basic piece movement and simple pi
 | Hand tracking | [MediaPipe Hands](https://developers.google.com/mediapipe/solutions/vision/hand_landmarker) `0.4.1675469240` + Camera Utils `0.3.1675466862`, pinned, with SRI |
 | Smoothing & gestures | One Euro filter, palm-relative pinch with hysteresis, handedness-based player assignment |
 | Chess engine | Pure JavaScript module (`js/engine.js`), no browser APIs |
+| Computer opponent | [Stockfish 19](https://stockfishchess.org) lite, single-threaded WASM, in a Web Worker (`vendor/stockfish/`, GPL-3.0) |
 | Rendering | CSS Grid board, inline SVG pieces, Canvas 2D for the hand skeleton and shadow |
 | Sound | Web Audio API — every sound is synthesized, no audio files |
 | Code | Vanilla JavaScript, native ES modules, no frameworks, no build step |
-| Tests | Node.js built-in `node:test` (34 tests) |
+| Tests | Node.js built-in `node:test` (71 tests) |
 | Hosting | GitHub Pages (static) |
 | Local server | `serve.py` (Python standard library, no-cache headers) |
 
@@ -143,11 +146,15 @@ CV_Chess/
 ├── css/style.css       # All styles
 ├── js/
 │   ├── engine.js       # Chess rules (pure, no browser APIs)
+│   ├── ai/uci.js       # Levels and move <-> UCI conversion (pure)
+│   ├── ai/computer.js  # Talks to Stockfish in a Web Worker
+│   ├── handShadow.js   # Hand shadow painter and the computer's hand
 │   ├── tracking.js     # Hand tracking: filter, pinch, hand assignment
 │   ├── pieces.js       # Staunton-style SVG pieces
 │   ├── sound.js        # Synthesized wooden sounds (Web Audio)
 │   └── main.js         # UI, rendering, camera, warm-up — wires everything together
 ├── tests/              # node:test suites: engine, tracking, full game flow
+├── vendor/stockfish/   # Stockfish 19 lite (GPL-3.0), unmodified, with its licence
 ├── serve.py            # Local dev server without browser caching
 ├── package.json        # "type": "module" and the test script — no dependencies
 ├── PRODUCT.md          # Who it is for and what it must do
@@ -212,6 +219,7 @@ Birinchi versiya bitta HTML fayldan iborat bo'lib, unda oddiy yurishlar va sodda
 
 **Rejimlar, ko'rinish va ovoz**
 - 1 kishilik va 2 kishilik rejim (ikki qo'l, ikki kamera oynasi)
+- Stockfish 19 ga qarshi o'ynash (5 daraja, rangni tanlash mumkin); kompyuter o'z "qo'li" bilan yuradi
 - Yangi bosh sahifa: harakatni o'rgatadigan yong'och ramkali kamera "ko'zgusi", o'yindan oldin qisqa mashq (qo'l topildi → chimchish → qo'yib yuborish)
 - Klassik musobaqa ko'rinishi: Staunton uslubidagi SVG figuralar, zarang/yong'och taxta, ramkadagi koordinatalar
 - Yurish, olish, rokirovka, shox va o'yin tugashi uchun yog'och ovozlar
@@ -233,6 +241,7 @@ Birinchi versiya bitta HTML fayldan iborat bo'lib, unda oddiy yurishlar va sodda
 | ♟ Shaxmat | Qonuniy yurishlar, shox, mat, pat, figura yetishmasligi, rokirovka, en passant, tanlab aylantirish |
 | ✋ Qo'l bilan boshqarish | Barmoqlar o'rtasidagi kursor, kaftga nisbatan chimchish, One Euro silliqlash, magnitli qo'yish |
 | 👥 Rejimlar | **1 kishi:** bitta qo'l ikkala tomon uchun. **2 kishi:** oq — o'ng qo'l (o'ngda turadi), qora — chap qo'l (chapda turadi); har biriga kamera oynasi va kursor |
+| 🤖 Kompyuter | **1 kishi → Kompyuter:** oq, qora yoki tasodifiy rangda Stockfish 19 ga qarshi, 5 daraja; kompyuter o'z "qo'li" bilan yuradi |
 | 🎓 O'rgatish | Bosh sahifada qo'l skeleti namunasi va 3 qadamli mashq |
 | 🪵 Ko'rinish | Staunton SVG figuralar, yong'och ramkali yog'och taxta, to'rt tomonda koordinatalar |
 | 🔊 Ovoz | Yurishda yog'och "tiq", olish va rokirovkada ikki zarb, shox va o'yin oxirida yumshoq ohang |
@@ -243,7 +252,7 @@ Birinchi versiya bitta HTML fayldan iborat bo'lib, unda oddiy yurishlar va sodda
 ## 🎮 Qanday o'ynaladi
 
 1. Chrome'da **https://ibrohim-ml.github.io/CV_Chess/** ni oching.
-2. **1** yoki **2** kishilik rejimni tanlang.
+2. **1** yoki **2** kishilik rejimni tanlang. 1 kishilik rejimda **Kompyuter**, o'z rangingiz va darajangizni tanlash mumkin.
 3. **"Kamerani yoqish"** ni bosing va kameraga ruxsat bering.
 4. Mashq: qo'lni ko'rsating → chimching → qo'yib yuboring. O'yin o'zi ochiladi (yoki **"O‘yinga o‘tish"** ni bosing).
 
@@ -272,10 +281,11 @@ Birinchi versiya bitta HTML fayldan iborat bo'lib, unda oddiy yurishlar va sodda
 | Qo'l kuzatuvi | [MediaPipe Hands](https://developers.google.com/mediapipe/solutions/vision/hand_landmarker) `0.4.1675469240` + Camera Utils `0.3.1675466862`, qat'iy versiya, SRI bilan |
 | Silliqlash va imo-ishora | One Euro filtri, gisterezisli kaftga nisbatan chimchish, o'yinchilarni qo'l turiga qarab ajratish |
 | Shaxmat dvigateli | Toza JavaScript moduli (`js/engine.js`), brauzerga bog'liq emas |
+| Kompyuter raqib | [Stockfish 19](https://stockfishchess.org) lite, bir oqimli WASM, Web Worker ichida (`vendor/stockfish/`, GPL-3.0) |
 | Chizish | CSS Grid taxta, SVG figuralar, qo'l skeleti va soyasi uchun Canvas 2D |
 | Ovoz | Web Audio API — barcha ovozlar dasturda hosil qilinadi, audio fayl yo'q |
 | Kod | Sof JavaScript, brauzerning o'z ES modullari, framework va build yo'q |
-| Testlar | Node.js'ning o'z `node:test` vositasi (34 ta test) |
+| Testlar | Node.js'ning o'z `node:test` vositasi (71 ta test) |
 | Xosting | GitHub Pages (statik sayt) |
 | Mahalliy server | `serve.py` (Python standart kutubxonasi, keshsiz) |
 
@@ -307,11 +317,15 @@ CV_Chess/
 ├── css/style.css       # barcha stillar
 ├── js/
 │   ├── engine.js       # shaxmat qoidalari (brauzerga bog'liq emas)
+│   ├── ai/uci.js       # darajalar va yurish <-> UCI (toza funksiyalar)
+│   ├── ai/computer.js  # Web Worker'dagi Stockfish bilan suhbat
+│   ├── handShadow.js   # qo'l soyasi va kompyuter qo'li
 │   ├── tracking.js     # qo'l kuzatuvi: filtr, chimchish, qo'llarni ajratish
 │   ├── pieces.js       # Staunton uslubidagi SVG figuralar
 │   ├── sound.js        # yog'och ovozlar (Web Audio)
 │   └── main.js         # interfeys, chizish, kamera, mashq — hammasini bog'laydi
 ├── tests/              # node:test testlari: qoidalar, kuzatuv, to'liq o'yin oqimi
+├── vendor/stockfish/   # Stockfish 19 lite (GPL-3.0), o'zgartirilmagan, litsenziyasi bilan
 ├── serve.py            # keshsiz mahalliy server
 ├── package.json        # "type": "module" va test buyrug'i — kutubxona yo'q
 ├── PRODUCT.md          # loyiha kim uchun va nima qilishi kerak
