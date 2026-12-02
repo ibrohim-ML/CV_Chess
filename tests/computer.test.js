@@ -47,6 +47,16 @@ test("qo'l siqishuv va buyruqlar tartibi", async () => {
   ]);
 });
 
+test("dispose(): Worker to'xtatiladi, keyingi so'rov yangi Worker yaratadi", async () => {
+  const e = fakeEngine();
+  const c = createComputer({ createWorker: e.create });
+  await c.requestMove([], 1);
+  c.dispose();
+  assert.equal(e.workers[0].terminated, true);
+  await c.requestMove([], 1);
+  assert.equal(e.workers.length, 2);
+});
+
 test("Worker bir marta yaratiladi, keyingi so'rovda qo'l siqishuv takrorlanmaydi", async () => {
   const e = fakeEngine();
   const c = createComputer({ createWorker: e.create });

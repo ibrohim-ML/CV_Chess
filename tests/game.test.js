@@ -477,15 +477,74 @@ test("kompyuter: dvijok yuklanmasa O'zim rejimiga qaytadi va xabar chiqadi", asy
   endComputerGame();
 });
 
-test("kompyuter: noqonuniy javob qabul qilinmaydi", async () => {
-  const fake = fakeComputer(["e2e4"]);
+test("kompyuter: noqonuniy javob — bir marta qayta so'raladi, keyin O'zim rejimi va o'yin davom etadi", async () => {
+  const fake = fakeComputer(["e2e4", "e2e4"]);
   startComputerGame(fake, "w");
   soloMove("d2", "d4");
-  await flush();
+  for (let i = 0; i < 4; i += 1) await flush();
+  assert.equal(fake.calls.length, 2);
   assert.equal(G.state.robot, null);
+  assert.equal(G.state.opponent, "self");
+  assert.ok(G.state.computerError);
+  assert.equal(pieceAt("e2"), "wP");
+  assert.equal(pieceAt("d4"), "wP");
   assert.equal(G.state.turn, "b");
-  assert.match(G.state.computerError, /noto‘g‘ri yurish/);
+  soloMove("e7", "e5");
+  assert.equal(pieceAt("e5"), "bP");
   endComputerGame();
+});
+
+test("kompyuter: bo'sh (null) javob ham bir marta qayta so'raladi, keyin O'zim rejimi", async () => {
+  const fake = fakeComputer([null, null]);
+  startComputerGame(fake, "w");
+  soloMove("d2", "d4");
+  for (let i = 0; i < 4; i += 1) await flush();
+  assert.equal(fake.calls.length, 2);
+  assert.equal(G.state.opponent, "self");
+  assert.ok(G.state.computerError);
+  soloMove("e7", "e5");
+  assert.equal(pieceAt("e5"), "bP");
+  endComputerGame();
+});
+
+test("kompyuter: birinchi javob yaroqsiz, ikkinchisi yaxshi — o'yin davom etadi", async () => {
+  const fake = fakeComputer([null, "e7e5"]);
+  startComputerGame(fake, "w");
+  soloMove("e2", "e4");
+  for (let i = 0; i < 4; i += 1) await flush();
+  assert.equal(G.state.opponent, "computer");
+  playRobot();
+  assert.equal(pieceAt("e5"), "bP");
+  endComputerGame();
+});
+
+test("kompyuter: dvijok xatosi saqlangan sozlamani o'zgartirmaydi", async () => {
+  const store = new Map();
+  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  try {
+    const fake = fakeComputer([new Error("yuklanmadi")]);
+    startComputerGame(fake, "b");
+    await flush();
+    assert.equal(G.state.opponent, "self");
+    assert.equal(JSON.parse(store.get("cvchess.settings.v1")).opponent, "computer");
+  } finally {
+    delete globalThis.localStorage;
+    endComputerGame();
+  }
+});
+
+test("yuqori panel: 2 kishidan 1 kishiga o'tganda pozitsiya saqlanadi, bosilgan tugma hech narsa qilmaydi", () => {
+  freshSolo();
+  G.setPlay("two");
+  const e2 = sq("e2");
+  G.commitMove(e2, G.getLegalMoves(e2.row, e2.col).find((m) => m.row === sq("e4").row && m.col === sq("e4").col));
+  G.setPlay("self");
+  assert.deepEqual(G.state.moves, ["e2e4"]);
+  G.setPlay("self");
+  assert.deepEqual(G.state.moves, ["e2e4"]);
+  G.setPlay("computer");
+  assert.deepEqual(G.state.moves, []);
+  G.setPlay("self");
 });
 
 test("kompyuter: piyodani o'zi tanlagan figuraga aylantiradi", async () => {

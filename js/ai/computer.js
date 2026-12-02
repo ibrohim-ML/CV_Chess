@@ -133,5 +133,11 @@ export function createComputer({
     if (searching) send("stop");
   }
 
-  return { requestMove, cancel };
+  // Dvijok kerak emas: Worker to'xtatiladi, kutilayotgan natija tashlanadi.
+  function dispose() {
+    seq += 1;
+    stopWorker();
+  }
+
+  return { requestMove, cancel, dispose };
 }

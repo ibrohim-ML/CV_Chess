@@ -226,12 +226,19 @@ function setLevel(level) {
 }
 
 function setPlay(play) {
+  if (play === playKey()) return;
   if (play === "two") {
     setMode(2);
-    return;
+  } else if (play === "computer") {
+    state.opponent = "computer";
+    saveSettings();
+    setMode(1);
+    resetGame();   // kompyuterga qarshi o'yin har doim noldan boshlanadi
+  } else {
+    state.opponent = "self";
+    saveSettings();
+    setMode(1);    // pozitsiya saqlanadi
   }
-  setMode(1);
-  setOpponent(play === "computer" ? "computer" : "self");
 }
 
 // ---------- Kompyuter (Stockfish) ----------
@@ -263,29 +270,46 @@ function cancelComputer() {
 function maybeStartComputerTurn() {
   if (!isComputerGame() || isHumanTurn() || state.gameOver) return;
   if (state.phase !== "game" || state.thinking || state.robot) return;
+  requestComputerMove(0);
+}
+
+// Dvijok ishlamay qolsa "O'zim" rejimiga o'tamiz (saqlangan sozlama o'zgarmaydi: keyingi safar yana urinib ko'riladi).
+function fallBackToSelf(message) {
+  state.thinking = false;
+  if (computer && computer.dispose) computer.dispose();
+  computer = null;
+  state.opponent = "self";
+  state.computerError = message;
+  updateSelectionUi();
+}
+
+function requestComputerMove(attempt) {
   computerReq += 1;
   const reqId = computerReq;
   state.thinking = true;
+  // Bo'sh yoki noqonuniy javob: bir marta qayta so'raymiz, yana yaroqsiz bo'lsa — "O'zim" rejimi.
+  const bad = (what) => {
+    console.error("Stockfish yaroqsiz javob qaytardi:", what);
+    if (attempt < 1) requestComputerMove(attempt + 1);
+    else fallBackToSelf("Kompyuter javob bera olmadi — «O‘zim» rejimiga o‘tildi");
+  };
   getComputer().requestMove(state.moves, state.level).then((uci) => {
     if (reqId !== computerReq) return;
-    state.thinking = false;
-    if (!uci) return;
-    const move = uciToMove(state.board, positionCtx(), uci, state.turn);
-    if (!move) {
-      console.error("Stockfish noqonuniy yurish qaytardi:", uci);
-      state.computerError = "Kompyuter noto‘g‘ri yurish qaytardi (" + uci + ")";
+    if (!uci) {
+      bad(uci);
       return;
     }
+    const move = uciToMove(state.board, positionCtx(), uci, state.turn);
+    if (!move) {
+      bad(uci);
+      return;
+    }
+    state.thinking = false;
     startRobotMove(move);
   }).catch((err) => {
     if (reqId !== computerReq) return;
     console.error("Kompyuter dvijogi xatosi:", err);
-    state.thinking = false;
-    computer = null;
-    state.opponent = "self";
-    saveSettings();
-    state.computerError = "Kompyuter dvijogini yuklab bo‘lmadi — «O‘zim» rejimiga o‘tildi";
-    updateSelectionUi();
+    fallBackToSelf("Kompyuter dvijogini yuklab bo‘lmadi — «O‘zim» rejimiga o‘tildi");
   });
 }
 
@@ -707,7 +731,7 @@ function updateCursorAndHover(nowTs) {
   });
 
   // Ushlanganda "magnit": yoritilgan katak figura aslida tushadigan katak bilan bir xil bo'ladi.
-  state.hoveredSquare = (active.smoothX != null && active.handDetected)
+  state.hoveredSquare = (active.smoothX != null && active.handDetected && isHumanTurn())
     ? snapToTarget(active.smoothX, active.smoothY)
     : null;
 
