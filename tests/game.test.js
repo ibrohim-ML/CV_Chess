@@ -589,3 +589,18 @@ test("kompyuter: piyodani o'zi tanlagan figuraga aylantiradi", async () => {
   assert.equal(pieceAt("a1"), "bN");
   endComputerGame();
 });
+
+test("qo'llanma ochiq bo'lsa chimchish dona ushlamaydi; yopilgach yana ushlaydi", () => {
+  freshSolo();
+  const [x, y] = soloCam(...center("e2"));
+  G.openHelp();
+  assert.equal(G.state.helpOpen, true);
+  hold(x, y, OPEN, 15);
+  solo(x, y, CLOSED);
+  assert.equal(G.state.drag.active, false);
+  hold(x, y, OPEN, 3);
+  G.toggleHelp();
+  assert.equal(G.state.helpOpen, false);
+  soloMove("e2", "e4");
+  assert.equal(pieceAt("e4"), "wP");
+});
