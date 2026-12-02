@@ -32,10 +32,10 @@ Kutubxona `vendor/peerjs/peerjs.min.js` da lokal saqlanadi (versiya qat'iy, READ
 | `vendor/peerjs/` | PeerJS kutubxonasi va litsenziyasi | — |
 | `js/net/protocol.js` | Toza funksiyalar: xabar yaratish, tekshirish (shakl, versiya, qonuniylik), qo'l ma'lumotini siqish/ochish, yurishlar ro'yxatini qayta o'ynash | `engine.js`, `ai/uci.js` |
 | `js/net/online.js` | PeerJS ulanishi: xona yaratish/qo'shilish, xabar yuborish/qabul, uzilish va qayta ulanish | `protocol.js` |
-| `js/otherHand.js` | 1-bosqichdagi chizgich; do'st qo'lini ham chizadi | — |
+| `js/handShadow.js` | 1-bosqichdagi chizgich; do'st qo'lini ham chizadi | — |
 | `js/main.js` | Faqat ulanish: online sozlamalar, kelgan yurishni qo'llash, o'z yurish/qo'lini yuborish | yuqoridagilar |
 
-1-bosqichdan qayta ishlatiladi: `state.moves` (UCI ro'yxati), `state.orientation` (taxtani aylantirish), `otherHand.js`.
+1-bosqichdan qayta ishlatiladi: `state.moves` (UCI ro'yxati), `state.orientation` (taxtani aylantirish), `handShadow.js`.
 
 ## Taklif qilish oqimi
 

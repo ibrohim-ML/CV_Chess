@@ -17,18 +17,16 @@ import {
 import {
   PINCH_ON_RATIO,
   PINCH_OFF_RATIO,
-  CAMERA_ASPECT,
   HAND_LOST_MS,
   HAND_LOST_DRAGGING_MS,
   HAND_LINKS,
-  PALM_POINTS,
   clamp,
   createTracker,
   resetTracker,
-  landmarkDistance,
   assignHandsToPlayers,
   processHand
 } from "./tracking.js";
+import { HAND_STYLES, cameraHandPoints, paintHand } from "./handShadow.js";
 import { setPiece } from "./pieces.js";
 import { sfx } from "./sound.js";
 
@@ -534,43 +532,10 @@ function drawHandShadows() {
   const active = state.tracking;
 
   visible.forEach((t) => {
-    const lm = t.landmarks;
-
-    const palm = landmarkDistance(lm[0], lm[9]);
-    if (palm < 1e-6) return;
-    // Kaft uzunligi taxtada ~1.15 katak bo'ladi; barmoq uchlari o'rtasi kursorga to'g'ri keladi.
-    const scale = (cell * 1.15) / palm;
-    const ox = (lm[4].x + lm[8].x) / 2;
-    const oy = (lm[4].y + lm[8].y) / 2;
-    const pts = lm.map((p) => ({
-      x: t.smoothX - (p.x - ox) * CAMERA_ASPECT * scale,
-      y: t.smoothY + (p.y - oy) * scale
-    }));
-
-    const dark = t.color === "b";
+    const pts = cameraHandPoints(t.landmarks, t.smoothX, t.smoothY, cell);
+    if (!pts) return;
     shadowCtx.globalAlpha = (state.mode === 2 && t !== active) ? 0.3 : 0.75;
-
-    // Kaft
-    shadowCtx.beginPath();
-    PALM_POINTS.forEach((i, k) => (k === 0 ? shadowCtx.moveTo(pts[i].x, pts[i].y) : shadowCtx.lineTo(pts[i].x, pts[i].y)));
-    shadowCtx.closePath();
-    shadowCtx.fillStyle = dark ? "rgba(20, 20, 20, 0.28)" : "rgba(255, 255, 255, 0.3)";
-    shadowCtx.fill();
-
-    // Barmoqlar: avval kontur, keyin asosiy chiziq.
-    shadowCtx.lineCap = "round";
-    shadowCtx.lineJoin = "round";
-    [[cell * 0.15, dark ? "rgba(255, 255, 255, 0.35)" : "rgba(0, 0, 0, 0.3)"],
-     [cell * 0.1, dark ? "rgba(25, 25, 25, 0.75)" : "rgba(255, 255, 255, 0.8)"]].forEach(([width, color]) => {
-      shadowCtx.lineWidth = width;
-      shadowCtx.strokeStyle = color;
-      shadowCtx.beginPath();
-      HAND_LINKS.forEach(([a, b]) => {
-        shadowCtx.moveTo(pts[a].x, pts[a].y);
-        shadowCtx.lineTo(pts[b].x, pts[b].y);
-      });
-      shadowCtx.stroke();
-    });
+    paintHand(shadowCtx, pts, cell, t.color === "b" ? HAND_STYLES.b : HAND_STYLES.w);
   });
   shadowCtx.globalAlpha = 1;
 }

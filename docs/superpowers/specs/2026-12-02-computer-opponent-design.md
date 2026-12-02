@@ -26,7 +26,7 @@ Yurishni bekor qilish, maslahat (hint), tahlil, soat, durang taklifi, o'z dvijog
 | `vendor/stockfish/Copying.txt`, `vendor/stockfish/README.md` | GPL-3.0 matni, versiya va manba havolasi (github.com/nmrugg/stockfish.js) | — |
 | `js/ai/uci.js` | Toza funksiyalar: yurish ↔ UCI satri (`e2e4`, `e7e8q`), daraja → UCI sozlamalari, `bestmove` qatorini o'qish | `engine.js` |
 | `js/ai/computer.js` | Stockfish Worker'ini yuklaydi, UCI bilan gaplashadi, `requestMove(moves, level) → Promise<uci>` beradi, eskirgan so'rovlarni bekor qiladi | `uci.js` |
-| `js/otherHand.js` | "Boshqa qo'l" chizgichi: berilgan landmarklar + taxtadagi nuqta bo'yicha qo'l soyasini boshqa rangda chizadi; kompyuter qo'li animatsiyasi shu yerda | — |
+| `js/handShadow.js` | Qo'l soyasi chizgichi: o'yinchi qo'li va kompyuter qo'li; kompyuter qo'li shakli va vaqt jadvali | — |
 | `js/main.js` | Faqat ulanish: rejim sozlamalari, navbat kompyuterga kelganda so'rov, javob kelganda animatsiya → `commitMove` | yuqoridagilar |
 
 `main.js` hozir ~1030 qator; yangi mantiq alohida modullarda bo'ladi, `main.js` ga faqat ulanish kodi qo'shiladi.
@@ -69,7 +69,7 @@ aylantiriladi. Ichki `board[row][col]` o'zgarmaydi — faqat ko'rsatish va kurso
 
 ## Kompyuter qo'li animatsiyasi
 
-`otherHand.js` qo'l soyasini mavjud `drawHandShadows` uslubida chizadi, lekin sovuq kulrang-ko'k tusda.
+`handShadow.js` qo'l soyasini mavjud `drawHandShadows` uslubida chizadi, lekin sovuq kulrang-ko'k tusda.
 Qo'l holati — ikkita yozib olingan landmark to'plami ("ochiq chimchi" va "yopiq chimchi"), ular orasida
 interpolyatsiya qilinadi. Qo'l raqib tomonidan keladi, shuning uchun 180° aylantirib chiziladi.
 
