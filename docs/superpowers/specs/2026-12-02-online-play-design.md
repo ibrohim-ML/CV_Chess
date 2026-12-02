@@ -20,8 +20,9 @@ Video/ovoz, chat, akkauntlar, reyting, tomoshabinlar, o'z TURN serverimiz, soat.
 ## Ulanish
 
 PeerJS (MIT) — WebRTC data channel. PeerJS'ning bepul ommaviy brokeri faqat ikki brauzerni tanishtiradi,
-undan keyin ma'lumot to'g'ridan-to'g'ri boradi. STUN — PeerJS standarti; TURN yo'q, shuning uchun ba'zi qattiq
-tarmoqlarda (taxminan 10–15%) ulanish o'rnatilmasligi mumkin — bu ochiq aytiladi.
+undan keyin ma'lumot to'g'ridan-to'g'ri boradi. PeerJS 1.5.5 standart sozlamasida Google STUN va PeerJS'ning
+ommaviy TURN serverlari (`eu-0/us-0.turn.peerjs.com`) bor; shunga qaramay ba'zi qattiq tarmoqlarda ulanish
+o'rnatilmasligi mumkin — bu ochiq aytiladi.
 
 Kutubxona `vendor/peerjs/peerjs.min.js` da lokal saqlanadi (versiya qat'iy, README'da qayd).
 
@@ -101,3 +102,10 @@ skeleti boradi". Xona kodi tasodifiy, ulanish WebRTC orqali shifrlangan.
 - `tests/online.test.js`: ikkita soxta ulanish (bir-biriga bog'langan) bilan to'liq o'yin; uzilish → qayta ulanish → `sync`;
   qayta o'ynash kelishuvi; taslim bo'lish.
 - Qo'lda tekshiruv: ikki qurilma (masalan, kompyuter + telefon mobil internetda) orqali haqiqiy o'yin.
+
+## Amalga oshirishda aniqlangan o'zgarishlar
+
+Reja: [2026-12-02-online-play.md](../plans/2026-12-02-online-play.md) — "Spec'dan farqlar" jadvali va oxiridagi tuzatishlar.
+Qisqasi: `hello.token` (tab bo'yicha saqlanadi — sahifa yangilansa ham o'sha mehmon), `start.game` va `start.resigned`,
+`hand.g`, `full` turi; `rematch` maydonsiz; `sync` ikki tomonlama; qayta ulanganda `start`; "Aloqa uzildi" oynasida
+"Bir kamerada o'ynash"; taslim bo'lish ikki bosishda.

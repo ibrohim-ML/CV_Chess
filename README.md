@@ -49,13 +49,14 @@ The first version was a single HTML file with basic piece movement and simple pi
 **Modes, look and sound**
 - 1-player and 2-player modes (two hands, two camera windows)
 - Play against Stockfish 19 (five levels, your choice of colour); the computer moves with its own animated hand
+- Play online with a friend: send an invite link, each of you plays one colour with your own camera; moves and a live hand-skeleton shadow go straight between the two browsers (WebRTC), never video
 - New start screen: a walnut-framed camera "mirror" that teaches the gesture, then a short warm-up (hand found → pinch → release) before the game opens
 - Classic tournament look: Staunton-style SVG pieces, maple/walnut board, coordinates on the frame
 - Synthesized wooden sounds for moves, captures, castling, check and game end
 - Translucent hand shadow on the board, debug panel with FPS
 
 **Engineering**
-- Split into ES modules (`engine`, `tracking`, `pieces`, `sound`, `ai`, `handShadow`, `main`) with 81 automated tests
+- Split into ES modules (`engine`, `tracking`, `pieces`, `sound`, `ai`, `net`, `handShadow`, `main`) with 124 automated tests
 - Pinned MediaPipe versions with Subresource Integrity (SRI) checks
 - Rendering only on change, so hand tracking keeps its frame rate
 - Clear camera error messages (permission, busy camera, no camera, insecure page)
@@ -71,17 +72,18 @@ The first version was a single HTML file with basic piece movement and simple pi
 | ✋ Hand control | Thumb–index cursor, palm-relative pinch, One Euro smoothing, magnetic drop, tolerance for short tracking loss |
 | 👥 Modes | **1 player:** one hand plays both sides. **2 players:** White uses the right hand and stands on the right, Black uses the left hand and stands on the left — each gets a camera window and a cursor |
 | 🤖 Computer | **1 player → Computer:** play White, Black or a random side against Stockfish 19, five levels; the computer moves with its own animated hand |
+| 🌐 Online | **2 players → Online:** invite a friend with a link; each plays one colour with their own camera and sees the friend's moves and hand shadow. Resign, rematch (colours swap), automatic reconnect after short drops |
 | 🎓 Onboarding | Start-screen mirror with the hand skeleton guide and a 3-step warm-up |
 | 🪵 Look | Staunton SVG pieces, wooden board with walnut frame, coordinates on all four sides |
 | 🔊 Sound | Wood-on-wood "tock" for moves, double knock for captures/castling, soft wooden notes for check and game end |
-| 🔒 Privacy | Video is processed in the browser only and never uploaded |
+| 🔒 Privacy | Video is processed in the browser only and never uploaded; online games send only moves and the 21-point hand skeleton |
 
 ---
 
 ## 🎮 How to play
 
 1. Open **https://ibrohim-ml.github.io/CV_Chess/** in Chrome.
-2. Choose **1** or **2** players. In 1-player mode you can pick **Computer**, plus your colour and level.
+2. Choose **1** or **2** players. In 1-player mode you can pick **Computer**, plus your colour and level. In 2-player mode pick **Bir kamerada** (one camera) or **Online**: click **"Do‘stni taklif qilish"** and send the link, or type your friend's code and click **"Qo‘shilish"**.
 3. Click **"Kamerani yoqish"** and allow camera access.
 4. Warm-up: show your hand → pinch → release. The game opens by itself (or click **"O‘yinga o‘tish"**).
 
@@ -111,10 +113,11 @@ The first version was a single HTML file with basic piece movement and simple pi
 | Smoothing & gestures | One Euro filter, palm-relative pinch with hysteresis, handedness-based player assignment |
 | Chess engine | Pure JavaScript module (`js/engine.js`), no browser APIs |
 | Computer opponent | [Stockfish 19](https://stockfishchess.org) lite, single-threaded WASM, in a Web Worker (`vendor/stockfish/`, GPL-3.0) |
+| Online play | [PeerJS](https://peerjs.com) 1.5.5 — WebRTC data channel (`vendor/peerjs/`, MIT). The free PeerJS server only introduces the two browsers (it sees the room code and IP addresses); after that data flows directly, or through PeerJS's public TURN relay on strict networks |
 | Rendering | CSS Grid board, inline SVG pieces, Canvas 2D for the hand skeleton and shadow |
 | Sound | Web Audio API — every sound is synthesized, no audio files |
 | Code | Vanilla JavaScript, native ES modules, no frameworks, no build step |
-| Tests | Node.js built-in `node:test` (81 tests) |
+| Tests | Node.js built-in `node:test` (124 tests) |
 | Hosting | GitHub Pages (static) |
 | Local server | `serve.py` (Python standard library, no-cache headers) |
 
@@ -148,13 +151,16 @@ CV_Chess/
 │   ├── engine.js       # Chess rules (pure, no browser APIs)
 │   ├── ai/uci.js       # Levels and move <-> UCI conversion (pure)
 │   ├── ai/computer.js  # Talks to Stockfish in a Web Worker
+│   ├── net/protocol.js # Online messages, invite codes, replaying moves (pure)
+│   ├── net/online.js   # PeerJS connection: rooms, handshake, ping, reconnect
 │   ├── handShadow.js   # Hand shadow painter and the computer's hand
 │   ├── tracking.js     # Hand tracking: filter, pinch, hand assignment
 │   ├── pieces.js       # Staunton-style SVG pieces
 │   ├── sound.js        # Synthesized wooden sounds (Web Audio)
 │   └── main.js         # UI, rendering, camera, warm-up — wires everything together
-├── tests/              # node:test suites: engine, tracking, Stockfish/UCI, full game flow
+├── tests/              # node:test suites: engine, tracking, Stockfish/UCI, online, full game flow
 ├── vendor/stockfish/   # Stockfish 19 lite (GPL-3.0), unmodified, with its licence
+├── vendor/peerjs/      # PeerJS 1.5.5 (MIT), unmodified, with its licence
 ├── serve.py            # Local dev server without browser caching
 ├── package.json        # "type": "module" and the test script — no dependencies
 ├── PRODUCT.md          # Who it is for and what it must do
@@ -220,13 +226,14 @@ Birinchi versiya bitta HTML fayldan iborat bo'lib, unda oddiy yurishlar va sodda
 **Rejimlar, ko'rinish va ovoz**
 - 1 kishilik va 2 kishilik rejim (ikki qo'l, ikki kamera oynasi)
 - Stockfish 19 ga qarshi o'ynash (5 daraja, rangni tanlash mumkin); kompyuter o'z "qo'li" bilan yuradi
+- Do'st bilan online o'ynash: taklif havolasini yuborasiz, har kim o'z kamerasi bilan bitta rangni o'ynaydi; yurishlar va jonli qo'l skeleti soyasi ikki brauzer o'rtasida to'g'ridan-to'g'ri (WebRTC) boradi, video emas
 - Yangi bosh sahifa: harakatni o'rgatadigan yong'och ramkali kamera "ko'zgusi", o'yindan oldin qisqa mashq (qo'l topildi → chimchish → qo'yib yuborish)
 - Klassik musobaqa ko'rinishi: Staunton uslubidagi SVG figuralar, zarang/yong'och taxta, ramkadagi koordinatalar
 - Yurish, olish, rokirovka, shox va o'yin tugashi uchun yog'och ovozlar
 - Taxtada qo'lning yarim shaffof soyasi, FPS ko'rsatadigan nosozlik paneli
 
 **Texnik tomoni**
-- Kod modullarga bo'lindi (`engine`, `tracking`, `pieces`, `sound`, `ai`, `handShadow`, `main`), 81 ta avtomatik test
+- Kod modullarga bo'lindi (`engine`, `tracking`, `pieces`, `sound`, `ai`, `net`, `handShadow`, `main`), 124 ta avtomatik test
 - MediaPipe versiyalari qat'iy belgilangan va SRI bilan tekshiriladi
 - Sahifa faqat o'zgarish bo'lganda qayta chiziladi — qo'l kuzatuvi tezligi saqlanadi
 - Kamera xatolari tushunarli: ruxsat yo'q, kamera band, kamera topilmadi, xavfsiz bo'lmagan sahifa
@@ -242,17 +249,18 @@ Birinchi versiya bitta HTML fayldan iborat bo'lib, unda oddiy yurishlar va sodda
 | ✋ Qo'l bilan boshqarish | Barmoqlar o'rtasidagi kursor, kaftga nisbatan chimchish, One Euro silliqlash, magnitli qo'yish |
 | 👥 Rejimlar | **1 kishi:** bitta qo'l ikkala tomon uchun. **2 kishi:** oq — o'ng qo'l (o'ngda turadi), qora — chap qo'l (chapda turadi); har biriga kamera oynasi va kursor |
 | 🤖 Kompyuter | **1 kishi → Kompyuter:** oq, qora yoki tasodifiy rangda Stockfish 19 ga qarshi, 5 daraja; kompyuter o'z "qo'li" bilan yuradi |
+| 🌐 Online | **2 kishi → Online:** do'stingizni havola bilan taklif qilasiz; har kim o'z kamerasi bilan bitta rangni o'ynaydi va do'stining yurishlari hamda qo'l soyasini ko'radi. Taslim bo'lish, qayta o'ynash (ranglar almashadi), qisqa uzilishdan keyin o'zi qayta ulanadi |
 | 🎓 O'rgatish | Bosh sahifada qo'l skeleti namunasi va 3 qadamli mashq |
 | 🪵 Ko'rinish | Staunton SVG figuralar, yong'och ramkali yog'och taxta, to'rt tomonda koordinatalar |
 | 🔊 Ovoz | Yurishda yog'och "tiq", olish va rokirovkada ikki zarb, shox va o'yin oxirida yumshoq ohang |
-| 🔒 Maxfiylik | Video faqat brauzerda qayta ishlanadi, hech qayerga yuborilmaydi |
+| 🔒 Maxfiylik | Video faqat brauzerda qayta ishlanadi, hech qayerga yuborilmaydi; online o'yinda faqat yurishlar va 21 nuqtali qo'l skeleti boradi |
 
 ---
 
 ## 🎮 Qanday o'ynaladi
 
 1. Chrome'da **https://ibrohim-ml.github.io/CV_Chess/** ni oching.
-2. **1** yoki **2** kishilik rejimni tanlang. 1 kishilik rejimda **Kompyuter**, o'z rangingiz va darajangizni tanlash mumkin.
+2. **1** yoki **2** kishilik rejimni tanlang. 1 kishilik rejimda **Kompyuter**, o'z rangingiz va darajangizni tanlash mumkin. 2 kishilik rejimda **Bir kamerada** yoki **Online**ni tanlang: **"Do‘stni taklif qilish"**ni bosib havolani yuboring yoki do'stingiz bergan kodni yozib **"Qo‘shilish"**ni bosing.
 3. **"Kamerani yoqish"** ni bosing va kameraga ruxsat bering.
 4. Mashq: qo'lni ko'rsating → chimching → qo'yib yuboring. O'yin o'zi ochiladi (yoki **"O‘yinga o‘tish"** ni bosing).
 
@@ -282,10 +290,11 @@ Birinchi versiya bitta HTML fayldan iborat bo'lib, unda oddiy yurishlar va sodda
 | Silliqlash va imo-ishora | One Euro filtri, gisterezisli kaftga nisbatan chimchish, o'yinchilarni qo'l turiga qarab ajratish |
 | Shaxmat dvigateli | Toza JavaScript moduli (`js/engine.js`), brauzerga bog'liq emas |
 | Kompyuter raqib | [Stockfish 19](https://stockfishchess.org) lite, bir oqimli WASM, Web Worker ichida (`vendor/stockfish/`, GPL-3.0) |
+| Online o'yin | [PeerJS](https://peerjs.com) 1.5.5 — WebRTC data channel (`vendor/peerjs/`, MIT). PeerJS'ning bepul serveri faqat ikki brauzerni tanishtiradi (xona kodi va IP manzillarni ko'radi); keyin ma'lumot to'g'ridan-to'g'ri, qattiq tarmoqlarda esa PeerJS'ning ommaviy TURN serveri orqali boradi |
 | Chizish | CSS Grid taxta, SVG figuralar, qo'l skeleti va soyasi uchun Canvas 2D |
 | Ovoz | Web Audio API — barcha ovozlar dasturda hosil qilinadi, audio fayl yo'q |
 | Kod | Sof JavaScript, brauzerning o'z ES modullari, framework va build yo'q |
-| Testlar | Node.js'ning o'z `node:test` vositasi (81 ta test) |
+| Testlar | Node.js'ning o'z `node:test` vositasi (124 ta test) |
 | Xosting | GitHub Pages (statik sayt) |
 | Mahalliy server | `serve.py` (Python standart kutubxonasi, keshsiz) |
 
@@ -319,13 +328,16 @@ CV_Chess/
 │   ├── engine.js       # shaxmat qoidalari (brauzerga bog'liq emas)
 │   ├── ai/uci.js       # darajalar va yurish <-> UCI (toza funksiyalar)
 │   ├── ai/computer.js  # Web Worker'dagi Stockfish bilan suhbat
+│   ├── net/protocol.js # Online xabarlar, taklif kodi, yurishlarni qayta o'ynash (toza)
+│   ├── net/online.js   # PeerJS ulanishi: xona, salomlashish, ping, qayta ulanish
 │   ├── handShadow.js   # qo'l soyasi va kompyuter qo'li
 │   ├── tracking.js     # qo'l kuzatuvi: filtr, chimchish, qo'llarni ajratish
 │   ├── pieces.js       # Staunton uslubidagi SVG figuralar
 │   ├── sound.js        # yog'och ovozlar (Web Audio)
 │   └── main.js         # interfeys, chizish, kamera, mashq — hammasini bog'laydi
-├── tests/              # node:test testlari: qoidalar, kuzatuv, Stockfish/UCI, to'liq o'yin oqimi
+├── tests/              # node:test testlari: qoidalar, kuzatuv, Stockfish/UCI, online, to'liq o'yin oqimi
 ├── vendor/stockfish/   # Stockfish 19 lite (GPL-3.0), o'zgartirilmagan, litsenziyasi bilan
+├── vendor/peerjs/      # PeerJS 1.5.5 (MIT), o'zgartirilmagan, litsenziyasi bilan
 ├── serve.py            # keshsiz mahalliy server
 ├── package.json        # "type": "module" va test buyrug'i — kutubxona yo'q
 ├── PRODUCT.md          # loyiha kim uchun va nima qilishi kerak
