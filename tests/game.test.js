@@ -229,6 +229,22 @@ test("aylantirilgan taxta: ekrandagi joy to'g'ri katakka mos keladi", () => {
   assert.equal(pieceAt("d4"), "wP");
 });
 
+test("rokirovkada rux sirpanishi rejalashtiriladi va chizilgach tozalanadi", () => {
+  freshSolo();
+  ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6"].forEach((m) => {
+    const f = sq(m.slice(0, 2));
+    const t = sq(m.slice(2));
+    G.commitMove(f, G.getLegalMoves(f.row, f.col).find((x) => x.row === t.row && x.col === t.col));
+  });
+  const king = sq("e1");
+  const castle = G.getLegalMoves(king.row, king.col).find((x) => x.castle === "K");
+  G.commitMove(king, castle);
+  assert.deepEqual(G.state.slide, { from: sq("h1"), to: sq("f1") });
+  G.renderBoard();
+  assert.equal(G.state.slide, null);
+  assert.equal(pieceAt("f1"), "wR");
+});
+
 // ---------- Ikki kishilik rejim ----------
 const R = "Left";  // odamning o'ng qo'li (kadr ko'zgulanmagani uchun MediaPipe "Left" deydi)
 const L = "Right";

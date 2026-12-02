@@ -508,6 +508,12 @@ function commitMove(from, to, promoType = "Q") {
   const isPromotion = isPromotionMove(movingPiece, to);
   state.moves.push(moveToUci(from, to, isPromotion ? promoType : null));
   state.board = applyMoveOnBoard(state.board, from, to, promoType);
+  if (to.castle) {
+    // Rux shohdan keyin o'zi sirpanib boradi (renderBoard'da Web Animations bilan).
+    state.slide = to.castle === "K"
+      ? { from: { row: from.row, col: 7 }, to: { row: from.row, col: 5 } }
+      : { from: { row: from.row, col: 0 }, to: { row: from.row, col: 3 } };
+  }
   state.boardVersion += 1;
   state.castling = nextCastlingRights(state.castling, from, to, movingPiece);
   state.enPassant = nextEnPassant(movingPiece, from, to);
@@ -823,6 +829,25 @@ function renderBoard() {
     sq.classList.toggle("valid-target", validSet.has(key));
     sq.classList.toggle("in-check", checkSet.has(key));
   });
+  if (state.slide) {
+    animateSlide(state.slide);
+    state.slide = null;
+  }
+}
+
+// Dona eski katakdan yangisiga sirpanadi: faqat transform, 260 ms.
+function animateSlide(slide) {
+  const el = squareEls.find((s) => s.row === slide.to.row && s.col === slide.to.col);
+  if (!el || typeof el.pieceSpan.animate !== "function") return;
+  const a = orient(slide.from);
+  const b = orient(slide.to);
+  const cell = boardSizePx() / 8;
+  const dx = (a.col - b.col) * cell;
+  const dy = (a.row - b.row) * cell;
+  el.pieceSpan.animate(
+    [{ transform: "translate(" + dx + "px, " + dy + "px)" }, { transform: "translate(0, 0)" }],
+    { duration: 260, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }
+  );
 }
 
 function drawSkeleton(ctx, pts, lineColor, dotColor, width = 2) {
@@ -1252,6 +1277,7 @@ export const __test = {
   setMode,
   setOpponent, setColorChoice, setLevel, setPlay,
   setComputerFactory, maybeStartComputerTurn, updateRobot,
+  renderBoard,
   resetGame,
   commitMove,
   getLegalMoves,
