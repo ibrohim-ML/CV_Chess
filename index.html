@@ -6,7 +6,7 @@
   <title>Qo‘l bilan boshqariladigan shaxmat</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
-<body data-mode="1">
+<body data-mode="1" data-play="self">
   <section id="startScreen" class="start" aria-labelledby="startTitle">
     <div class="mirror" id="mirror">
       <div class="mirror-glass">
@@ -43,7 +43,7 @@
         <button class="mode-card" type="button" data-mode="2" role="radio" aria-checked="false">
           <span class="mode-num" aria-hidden="true">2</span>
           <strong>Ikki kishi</strong>
-          <span class="mode-desc">Oq — o‘ng qo‘l, qora — chap qo‘l</span>
+          <span class="mode-desc">Bir kamerada yoki online — do‘st bilan</span>
         </button>
       </fieldset>
       <div id="soloOptions" class="solo-options">
@@ -65,6 +65,39 @@
           <button type="button" class="opt opt-level" data-level="3" role="radio" aria-checked="false">3</button>
           <button type="button" class="opt opt-level" data-level="4" role="radio" aria-checked="false">4</button>
           <button type="button" class="opt opt-level" data-level="5" role="radio" aria-checked="false">5</button>
+        </div>
+      </div>
+      <div id="twoOptions" class="solo-options two-options">
+        <div class="opt-row" role="radiogroup" aria-label="Qayerda o‘ynaysiz">
+          <span class="opt-label">Qayerda</span>
+          <button type="button" class="opt" data-play="two" role="radio" aria-checked="true">Bir kamerada</button>
+          <button type="button" class="opt" data-play="online" role="radio" aria-checked="false">Online</button>
+        </div>
+        <div class="online-only lobby">
+          <p id="inviteCard" class="invite-card" hidden>Sizni o‘yinga taklif qilishdi (<strong id="inviteCode"></strong>)</p>
+          <div class="opt-row" role="radiogroup" aria-label="Rangingiz (online)">
+            <span class="opt-label">Rangingiz</span>
+            <button type="button" class="opt" data-color="w" role="radio" aria-checked="true">Oq</button>
+            <button type="button" class="opt" data-color="b" role="radio" aria-checked="false">Qora</button>
+            <button type="button" class="opt" data-color="random" role="radio" aria-checked="false">Tasodifiy</button>
+          </div>
+          <button id="inviteBtn" class="lobby-btn" type="button">Do‘stni taklif qilish</button>
+          <div id="roomBox" class="room-box" hidden>
+            <p class="room-title">Xona kodi: <strong id="roomCode" class="room-code"></strong></p>
+            <input id="roomLink" class="room-link" type="text" readonly aria-label="Taklif havolasi" />
+            <div class="room-actions">
+              <button id="copyLinkBtn" class="opt" type="button">Nusxalash</button>
+              <button id="shareLinkBtn" class="opt" type="button" hidden>Ulashish</button>
+              <button id="cancelRoomBtn" class="opt" type="button">Bekor qilish</button>
+            </div>
+          </div>
+          <form id="joinForm" class="opt-row join-row">
+            <label class="opt-label" for="joinInput">Kod bilan</label>
+            <input id="joinInput" class="join-input" type="text" maxlength="8" autocomplete="off" spellcheck="false" placeholder="K7Q2XM" />
+            <button class="opt" type="submit">Qo‘shilish</button>
+          </form>
+          <p id="lobbyStatus" class="lobby-status" aria-live="polite"></p>
+          <p class="online-note">Do‘stingizga faqat yurishlar va qo‘l skeleti boradi — video yuborilmaydi.</p>
         </div>
       </div>
       <p class="trust">
@@ -118,6 +151,13 @@
             <div id="hoverMark" class="hover-mark" aria-hidden="true"></div>
             <div id="dragPiece" aria-hidden="true"></div>
             <div id="gameOverBanner" class="game-over-banner hidden" aria-live="polite"></div>
+            <div id="netNotice" class="net-notice hidden" role="alertdialog" aria-live="assertive">
+              <p id="netNoticeText">Aloqa uzildi</p>
+              <div class="net-notice-actions">
+                <button id="netRetryBtn" type="button">Qayta urinish</button>
+                <button id="netLocalBtn" type="button">Bir kamerada o‘ynash</button>
+              </div>
+            </div>
           </div>
           <div class="frame-labels files top" aria-hidden="true"></div>
           <div class="frame-labels files bottom" aria-hidden="true"></div>

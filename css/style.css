@@ -371,8 +371,12 @@ button {
   gap: 10px;
 }
 
-body[data-mode="2"] .solo-options,
-body:not([data-opponent="computer"]) .computer-only {
+body[data-play="two"] #soloOptions,
+body[data-play="online"] #soloOptions,
+body[data-play="self"] #twoOptions,
+body[data-play="computer"] #twoOptions,
+body:not([data-opponent="computer"]) .computer-only,
+body:not([data-play="online"]) .online-only {
   display: none;
 }
 
@@ -415,6 +419,106 @@ body:not([data-opponent="computer"]) .computer-only {
 .opt-level {
   min-width: 40px;
   padding: 7px 0;
+}
+
+/* Ikki kishi: "Bir kamerada" / "Online" va online taklif paneli */
+.two-options [hidden] {
+  display: none;
+}
+
+.lobby {
+  display: grid;
+  gap: 10px;
+}
+
+.invite-card {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #f1e4cc;
+  color: #2a1810;
+  font-weight: 600;
+}
+
+.lobby-btn {
+  justify-self: start;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 2px solid #2a1810;
+  background: #2a1810;
+  color: #f1dfbf;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lobby-btn:hover {
+  background: #4a2c1a;
+}
+
+.room-box {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 2px dashed #c9a67e;
+  background: #fbf6ec;
+}
+
+.room-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #5a4632;
+}
+
+.room-code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 24px;
+  letter-spacing: 0.16em;
+  color: #2a1810;
+}
+
+.room-link {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border: 1px solid #c9a67e;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #3d3025;
+  font-size: 13px;
+}
+
+.room-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.join-input {
+  width: 10ch;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 2px solid #c9a67e;
+  background: #ffffff;
+  color: #1c1712;
+  font: 600 15px ui-monospace, Menlo, Consolas, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.lobby-status {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: 14px;
+  color: #5a4632;
+}
+
+.online-note {
+  margin: 0;
+  font-size: 13px;
+  color: #6b5743;
 }
 
 .trust {
@@ -619,6 +723,71 @@ body:not([data-opponent="computer"]) .computer-only {
 
 .opponent-tag[hidden] {
   display: none;
+}
+
+/* Online: yuqori paneldagi ulanish nuqtasi (yashil — ulangan, sariq — kutilmoqda, qizil — uzildi) */
+.opponent-tag[data-net]:not([data-net=""])::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: #d9a23e;
+}
+
+.opponent-tag[data-net="connected"]::before {
+  background: #3f9a53;
+}
+
+.opponent-tag[data-net="lost"]::before,
+.opponent-tag[data-net="failed"]::before {
+  background: #c0392b;
+}
+
+/* Online: "Aloqa uzildi" oynasi taxta ustida */
+.net-notice {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(88%, 430px);
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.62);
+  background: rgba(24, 31, 40, 0.94);
+  color: #ffffff;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.45;
+  z-index: 60;
+}
+
+.net-notice p {
+  margin: 0 0 12px;
+}
+
+.net-notice-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.net-notice-actions button {
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: #f1dfbf;
+  color: #2a1810;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.net-notice-actions button + button {
+  background: transparent;
+  color: #ffffff;
 }
 
 .secondary-btn,
