@@ -35,7 +35,7 @@ import { moveToUci, uciToMove, clampLevel, squareName, parseSquare } from "./ai/
 import { createComputer } from "./ai/computer.js";
 import { createOnline, loadPeerLibrary, PEER_OPTIONS } from "./net/online.js";
 import {
-  msg as netMsg, inviteUrl, readJoinCode, normalizeRoomCode, packHand, unpackHand, orientPoint,
+  msg as netMsg, inviteUrl, readJoinCode, normalizeRoomCode, makeToken, packHand, unpackHand, orientPoint,
   replayMoves, checkIncomingMove, reconcile
 } from "./net/protocol.js";
 import { setPiece } from "./pieces.js";
@@ -93,6 +93,7 @@ const lobbyEls = {
   inviteCard: document.getElementById("inviteCard"),
   inviteCode: document.getElementById("inviteCode"),
   inviteBtn: document.getElementById("inviteBtn"),
+  colorRow: document.getElementById("onlineColorRow"),
   roomBox: document.getElementById("roomBox"),
   roomCode: document.getElementById("roomCode"),
   roomLink: document.getElementById("roomLink"),
@@ -448,9 +449,10 @@ const NET_ERRORS = {
 const HAND_SEND_MS = 66;          // qo'l ma'lumoti sekundiga ko'pi bilan ~15 marta
 const FRIEND_HAND_TTL_MS = 1500;  // shuncha vaqt yangilanmasa do'st qo'li yashiriladi
 
-let createNetImpl = (onEvent) => loadPeerLibrary().then((Peer) => createOnline({
+let createNetImpl = (onEvent, options = {}) => loadPeerLibrary().then((Peer) => createOnline({
   createPeer: (id) => new Peer(id, PEER_OPTIONS),
-  onEvent
+  onEvent,
+  ...options
 }));
 let net = null;
 let netSeq = 0;
@@ -470,7 +472,21 @@ function pageHref() {
 }
 
 // Eski ulanishni yopib, yangisini ochadi. netSeq — eskirgan ulanish hodisalarini e'tiborsiz qoldirish uchun.
-function openNet(role, start, extra = {}) {
+// Mehmon belgisi shu tab uchun saqlanadi: sahifa yangilansa ham taklif qiluvchi uni o'sha mehmon deb taniydi.
+function guestToken(code) {
+  const key = "cvchess.token." + code;
+  try {
+    const saved = globalThis.sessionStorage.getItem(key);
+    if (saved) return saved;
+    const token = makeToken();
+    globalThis.sessionStorage.setItem(key, token);
+    return token;
+  } catch (_) {
+    return makeToken();
+  }
+}
+
+function openNet(role, start, extra = {}, netOptions = {}) {
   closeNet();
   state.online = {
     ...freshOnline(), joinCode: state.online.joinCode, ...extra,
@@ -478,7 +494,7 @@ function openNet(role, start, extra = {}) {
   };
   const id = ++netSeq;
   Promise.resolve()
-    .then(() => createNetImpl((ev) => { if (id === netSeq) onNetEvent(ev); }))
+    .then(() => createNetImpl((ev) => { if (id === netSeq) onNetEvent(ev); }, netOptions))
     .then((n) => {
       if (id !== netSeq) {
         n.close();
@@ -519,7 +535,7 @@ function joinRoom(text) {
     return;
   }
   if (!isOnlineGame()) setPlay("online");
-  openNet("guest", (n) => n.join(code), { code, joinCode: code });
+  openNet("guest", (n) => n.join(code), { code, joinCode: code }, { token: guestToken(code) });
 }
 
 function cancelRoom() {
@@ -789,14 +805,17 @@ function renderLobby() {
   const o = state.online;
   const L = lobbyEls;
   const hosting = o.role === "host";
+  // Taklif bilan kelgan yoki ulangan mehmonga rang va "taklif qilish" kerak emas: rangni taklif qiluvchi tanlaydi.
+  const guestSide = o.status !== "failed" && (o.role === "guest" || (Boolean(o.joinCode) && !hosting));
   L.inviteCard.hidden = !o.joinCode || hosting;
   setText(L.inviteCode, o.joinCode);
-  L.inviteBtn.hidden = hosting;
+  L.inviteBtn.hidden = hosting || guestSide;
+  L.colorRow.hidden = guestSide;
   L.roomBox.hidden = !(hosting && o.code);
   setText(L.roomCode, o.code);
   if (L.roomLink.value !== o.link) L.roomLink.value = o.link;
   L.shareBtn.hidden = !(typeof navigator !== "undefined" && navigator.share);
-  L.joinForm.hidden = hosting;
+  L.joinForm.hidden = hosting || (o.role === "guest" && o.status !== "failed");
   setText(L.status, lobbyStatusText());
 }
 

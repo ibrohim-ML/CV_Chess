@@ -3239,3 +3239,13 @@ Kutiladi: ikkala tabda holat "Ulandi! Kamerani yoqing va o‘yinga o‘ting." (`
 - [ ] **Step 5: Natija**
 
 `preview_stop`. Foydalanuvchiga: tekshirilgan narsalar ro'yxati va ikki qurilmada (masalan, kompyuter + telefon mobil internetda) sinash uchun buyruq va qadamlar. Yakuniy test soni: 123.
+
+---
+
+## Bajarish paytidagi tuzatishlar (brauzerda ikki tab bilan tekshirilganda topilgan)
+
+- Taklif bilan kelgan yoki ulangan mehmonga "Rangingiz" qatori (`#onlineColorRow`) va "Do‘stni taklif qilish" tugmasi
+  ko'rsatilmaydi — rangni taklif qiluvchi tanlaydi; ulangan mehmonda "Kod bilan" qatori ham yashiriladi.
+- Mehmon belgisi (`token`) `sessionStorage` da xona kodi bo'yicha saqlanadi (`guestToken`): sahifa yangilansa ham taklif
+  qiluvchi uni o'sha mehmon deb taniydi va `start` bilan o'yinni tiklaydi ("band" demaydi).
+  `createNetImpl(onEvent, options)` ikkinchi argument oladi; test: "mehmon belgisi shu tabda saqlanadi…". Jami 124 test.

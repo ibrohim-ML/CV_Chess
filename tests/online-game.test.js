@@ -35,9 +35,9 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 // Soxta tarmoq: main.js nima yuborganini yozib oladi, hodisalarni test o'zi beradi.
 let nets = [];
-function fakeNet(onEvent) {
+function fakeNet(onEvent, options = {}) {
   const n = {
-    onEvent, sent: [], role: null, code: null, closed: 0, retried: 0,
+    onEvent, options, sent: [], role: null, code: null, closed: 0, retried: 0,
     host() { this.role = "host"; },
     join(code) { this.role = "guest"; this.code = code; },
     send(m) { this.sent.push(m); return true; },
@@ -254,6 +254,26 @@ test("havola orqali kelgan do'st kamerani yoqqach ulanadi", async () => {
   assert.equal(lastNet().code, "K7Q2XM");
   G.state.phase = "game";
   leave();
+});
+
+test("mehmon belgisi shu tabda saqlanadi: qayta qo'shilganda o'sha mehmon", async () => {
+  const store = new Map();
+  globalThis.sessionStorage = { getItem: (k) => store.get(k) || null, setItem: (k, v) => store.set(k, v) };
+  try {
+    nets = [];
+    G.setNetFactory(fakeNet);
+    G.joinRoom("K7Q2XM");
+    G.joinRoom("K7Q2XM");
+    G.joinRoom("AAAAAA");
+    await flush();
+    const [a, b, c] = nets.map((n) => n.options.token);
+    assert.match(a, /^[a-z0-9]{16}$/);
+    assert.equal(a, b);
+    assert.notEqual(a, c, "boshqa xona — boshqa belgi");
+  } finally {
+    delete globalThis.sessionStorage;
+    leave();
+  }
 });
 
 test("aloqa uzildi: qayta urinish online.retry() ni chaqiradi", async () => {
