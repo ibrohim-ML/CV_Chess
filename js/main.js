@@ -12,7 +12,8 @@ import {
   getPromotionOptions,
   nextCastlingRights,
   nextEnPassant,
-  evaluatePosition
+  evaluatePosition,
+  oppositeColor
 } from "./engine.js";
 import {
   PINCH_ON_RATIO,
@@ -30,8 +31,13 @@ import {
   HAND_STYLES, cameraHandPoints, paintHand,
   pinchPose, poseToBoard, planRobotMove, robotFrame, ROBOT_PHASES
 } from "./handShadow.js";
-import { moveToUci, uciToMove, clampLevel } from "./ai/uci.js";
+import { moveToUci, uciToMove, clampLevel, squareName, parseSquare } from "./ai/uci.js";
 import { createComputer } from "./ai/computer.js";
+import { createOnline, loadPeerLibrary, PEER_OPTIONS } from "./net/online.js";
+import {
+  msg as netMsg, inviteUrl, readJoinCode, normalizeRoomCode, packHand, unpackHand, orientPoint,
+  replayMoves, checkIncomingMove, reconcile
+} from "./net/protocol.js";
 import { setPiece } from "./pieces.js";
 import { sfx } from "./sound.js";
 
@@ -82,6 +88,26 @@ const camPanels = {
   b: document.getElementById("camBlack")
 };
 
+// Online: bosh sahifadagi taklif paneli va o'yin ekranidagi "Aloqa uzildi" oynasi.
+const lobbyEls = {
+  inviteCard: document.getElementById("inviteCard"),
+  inviteCode: document.getElementById("inviteCode"),
+  inviteBtn: document.getElementById("inviteBtn"),
+  roomBox: document.getElementById("roomBox"),
+  roomCode: document.getElementById("roomCode"),
+  roomLink: document.getElementById("roomLink"),
+  copyBtn: document.getElementById("copyLinkBtn"),
+  shareBtn: document.getElementById("shareLinkBtn"),
+  cancelBtn: document.getElementById("cancelRoomBtn"),
+  joinForm: document.getElementById("joinForm"),
+  joinInput: document.getElementById("joinInput"),
+  status: document.getElementById("lobbyStatus")
+};
+const netNoticeEl = document.getElementById("netNotice");
+const netNoticeText = document.getElementById("netNoticeText");
+const netRetryBtn = document.getElementById("netRetryBtn");
+const netLocalBtn = document.getElementById("netLocalBtn");
+
 const squareEls = [];
 
 let hands = null;
@@ -99,8 +125,14 @@ trackers.b.cursorEl = document.getElementById("cursorB");
 
 const state = {
   mode: 1,
-  // Bir kishilik rejimda raqib: "self" — o'yinchi ikkala tomon uchun, "computer" — Stockfish.
+  // Bir kishilik rejimda raqib: "self" — o'yinchi ikkala tomon uchun, "computer" — Stockfish,
+  // "online" — boshqa kompyuterdagi do'st (bitta qo'l bilan kuzatiladi, shuning uchun mode 1).
   opponent: "self",
+  soloOpponent: "self",   // saqlanadigan bir kishilik tanlov ("self" | "computer")
+  twoChoice: "two",       // "Ikki kishi" ichidagi tanlov: "two" (bir kamerada) | "online"
+  online: freshOnline(),
+  friendHand: null,       // do'st qo'li: { x, y (0..1, ko'rsatish), pts, g, at, seq }
+  resignedBy: null,       // online: taslim bo'lgan rang
   colorChoice: "w",   // "w" | "b" | "random" — o'yinchi tanlovi
   humanColor: "w",    // shu o'yinda o'yinchining haqiqiy rangi
   level: 2,
@@ -143,6 +175,24 @@ const state = {
   tracking: trackers.solo
 };
 
+function freshOnline() {
+  return {
+    role: null,          // "host" (taklif qiluvchi) | "guest"
+    status: "idle",      // online.js holati
+    code: "",
+    link: "",
+    error: "",
+    notice: "",
+    joinCode: "",        // havoladagi ?join= kodi
+    game: 0,             // nechanchi o'yin (qayta o'ynashda oshadi)
+    hostColor: "w",
+    started: false,      // "start" xabari yuborilgan/olingan
+    localRematch: false,
+    remoteRematch: false,
+    confirmResignUntil: 0
+  };
+}
+
 function trackersInUse() {
   return state.mode === 2 ? [trackers.w, trackers.b] : [trackers.solo];
 }
@@ -160,7 +210,7 @@ const SETTINGS_KEY = "cvchess.settings.v1";
 function loadSettings() {
   try {
     const saved = JSON.parse(globalThis.localStorage.getItem(SETTINGS_KEY) || "{}");
-    if (saved.opponent === "computer" || saved.opponent === "self") state.opponent = saved.opponent;
+    if (saved.opponent === "computer" || saved.opponent === "self") state.opponent = state.soloOpponent = saved.opponent;
     if (["w", "b", "random"].includes(saved.colorChoice)) state.colorChoice = saved.colorChoice;
     if (saved.level != null) state.level = clampLevel(saved.level);
   } catch (_) {
@@ -171,7 +221,7 @@ function loadSettings() {
 function saveSettings() {
   try {
     globalThis.localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-      opponent: state.opponent, colorChoice: state.colorChoice, level: state.level
+      opponent: state.soloOpponent, colorChoice: state.colorChoice, level: state.level
     }));
   } catch (_) {
     // Saqlab bo'lmasa ham o'yin ishlayveradi.
@@ -182,31 +232,46 @@ function isComputerGame() {
   return state.mode === 1 && state.opponent === "computer";
 }
 
+function isOnlineGame() {
+  return state.mode === 1 && state.opponent === "online";
+}
+
 function playKey() {
   if (state.mode === 2) return "two";
+  if (state.opponent === "online") return "online";
   return state.opponent === "computer" ? "computer" : "self";
+}
+
+// Pastda turadigan rang: kompyuter va online o'yinda — o'yinchining rangi, aks holda oq.
+function seatColor() {
+  return (isComputerGame() || isOnlineGame()) ? state.humanColor : "w";
 }
 
 // Hamma tanlov tugmalarining belgilanishi va yuqori paneldagi "Kompyuter · N-daraja" yorlig'i.
 function updateSelectionUi() {
   document.body.dataset.opponent = state.opponent;
+  document.body.dataset.play = playKey();
   const mark = (selector, isOn) => document.querySelectorAll(selector).forEach((btn) => {
     const on = isOn(btn);
     btn.classList.toggle("selected", on);
     if (btn.hasAttribute("aria-checked")) btn.setAttribute("aria-checked", String(on));
   });
-  mark("button[data-mode]", (b) => Number(b.dataset.mode) === state.mode);
+  mark("button[data-mode]", (b) => Number(b.dataset.mode) === (state.mode === 2 || isOnlineGame() ? 2 : 1));
   mark("button[data-play]", (b) => b.dataset.play === playKey());
   mark("button[data-opponent]", (b) => b.dataset.opponent === state.opponent);
   mark("button.opt[data-color]", (b) => b.dataset.color === state.colorChoice);
   mark("button[data-level]", (b) => Number(b.dataset.level) === state.level);
-  const tag = isComputerGame() ? "Kompyuter · " + state.level + "-daraja" : "";
+  let tag = "";
+  if (isComputerGame()) tag = "Kompyuter · " + state.level + "-daraja";
+  else if (isOnlineGame()) tag = "Online · do‘st bilan";
   setText(opponentTagEl, tag);
   opponentTagEl.hidden = !tag;
+  opponentTagEl.dataset.net = isOnlineGame() ? state.online.status : "";
+  renderLobby();
 }
 
 function setOpponent(opponent) {
-  state.opponent = opponent === "computer" ? "computer" : "self";
+  state.opponent = state.soloOpponent = opponent === "computer" ? "computer" : "self";
   saveSettings();
   resetGame();
 }
@@ -214,7 +279,8 @@ function setOpponent(opponent) {
 function setColorChoice(choice) {
   state.colorChoice = ["w", "b", "random"].includes(choice) ? choice : "w";
   saveSettings();
-  if (isComputerGame()) resetGame();
+  // Online'da rang faqat o'yin boshlanmaguncha (taklif qiluvchi uchun) o'zgaradi.
+  if (isComputerGame() || (isOnlineGame() && !state.online.started)) resetGame();
   else updateSelectionUi();
 }
 
@@ -227,18 +293,30 @@ function setLevel(level) {
 
 function setPlay(play) {
   if (play === playKey()) return;
+  if (isOnlineGame()) leaveOnline();
   if (play === "two") {
+    state.twoChoice = "two";
     setMode(2);
+  } else if (play === "online") {
+    state.twoChoice = "online";
+    state.opponent = "online";
+    setMode(1);
+    resetGame();
   } else if (play === "computer") {
-    state.opponent = "computer";
+    state.opponent = state.soloOpponent = "computer";
     saveSettings();
     setMode(1);
     resetGame();   // kompyuterga qarshi o'yin har doim noldan boshlanadi
   } else {
-    state.opponent = "self";
+    state.opponent = state.soloOpponent = "self";
     saveSettings();
     setMode(1);    // pozitsiya saqlanadi
   }
+}
+
+// Bosh sahifadagi "Bir kishi" / "Ikki kishi" kartalari: oxirgi tanlangan ichki variantga qaytadi.
+function chooseCard(mode) {
+  setPlay(mode === 2 ? state.twoChoice : state.soloOpponent);
 }
 
 // ---------- Kompyuter (Stockfish) ----------
@@ -257,6 +335,7 @@ function getComputer() {
 }
 
 function isHumanTurn() {
+  if (isOnlineGame()) return state.online.started && !state.resignedBy && state.turn === state.humanColor;
   return !isComputerGame() || state.turn === state.humanColor;
 }
 
@@ -355,6 +434,407 @@ function robotCarrying() {
   return Boolean(state.robot && state.robot.frame && state.robot.frame.carrying);
 }
 
+// ---------- Online (do'st bilan) ----------
+const NET_ERRORS = {
+  "not-found": "Bunday o‘yin topilmadi. Kodni tekshiring yoki do‘stingizdan yangi havola so‘rang.",
+  network: "Ulanib bo‘lmadi. Internetni tekshiring yoki «Bir kamerada» o‘ynang.",
+  unsupported: "Brauzeringiz online o‘yinni qo‘llab-quvvatlamaydi.",
+  full: "Bu o‘yin allaqachon boshlangan.",
+  version: "Do‘stingiz saytning boshqa versiyasida — ikkalangiz ham sahifani yangilang.",
+  "id-taken": "Xona ochib bo‘lmadi — qayta urinib ko‘ring.",
+  lib: "Online kutubxonasini yuklab bo‘lmadi. Sahifani yangilang.",
+  "bad-code": "Kod 6 ta belgidan iborat (masalan, K7Q2XM)."
+};
+const HAND_SEND_MS = 66;          // qo'l ma'lumoti sekundiga ko'pi bilan ~15 marta
+const FRIEND_HAND_TTL_MS = 1500;  // shuncha vaqt yangilanmasa do'st qo'li yashiriladi
+
+let createNetImpl = (onEvent) => loadPeerLibrary().then((Peer) => createOnline({
+  createPeer: (id) => new Peer(id, PEER_OPTIONS),
+  onEvent
+}));
+let net = null;
+let netSeq = 0;
+let lastHandKey = "";
+let lastHandSentAt = -Infinity;
+
+function setNetFactory(factory) {
+  createNetImpl = factory;
+}
+
+function sendNet(message) {
+  return Boolean(net && net.send(message));
+}
+
+function pageHref() {
+  return typeof location !== "undefined" ? location.href : "http://localhost:8000/";
+}
+
+// Eski ulanishni yopib, yangisini ochadi. netSeq — eskirgan ulanish hodisalarini e'tiborsiz qoldirish uchun.
+function openNet(role, start, extra = {}) {
+  closeNet();
+  state.online = {
+    ...freshOnline(), joinCode: state.online.joinCode, ...extra,
+    role, status: role === "host" ? "opening" : "connecting"
+  };
+  const id = ++netSeq;
+  Promise.resolve()
+    .then(() => createNetImpl((ev) => { if (id === netSeq) onNetEvent(ev); }))
+    .then((n) => {
+      if (id !== netSeq) {
+        n.close();
+        return;
+      }
+      net = n;
+      start(n);
+    })
+    .catch((err) => {
+      if (id !== netSeq) return;
+      console.error("Online kutubxonasi xatosi:", err);
+      state.online.status = "failed";
+      state.online.error = NET_ERRORS.lib;
+      refreshOnlineUi();
+    });
+  refreshOnlineUi();
+}
+
+function closeNet() {
+  netSeq += 1;
+  if (net) net.close();
+  net = null;
+  state.friendHand = null;
+  lastHandKey = "";
+}
+
+function hostRoom() {
+  if (!isOnlineGame()) setPlay("online");
+  resetGame();   // "Tasodifiy" rang shu yerda tanlanadi
+  openNet("host", (n) => n.host());
+}
+
+function joinRoom(text) {
+  const code = normalizeRoomCode(text);
+  if (!code) {
+    state.online.error = NET_ERRORS["bad-code"];
+    refreshOnlineUi();
+    return;
+  }
+  if (!isOnlineGame()) setPlay("online");
+  openNet("guest", (n) => n.join(code), { code, joinCode: code });
+}
+
+function cancelRoom() {
+  closeNet();
+  state.online = freshOnline();
+  refreshOnlineUi();
+}
+
+// Online'dan chiqish (boshqa rejim tanlanganda): o'yin davom etayotgan bo'lsa — taslim.
+function leaveOnline() {
+  if (state.online.started && !state.gameOver) sendNet(netMsg.resign());
+  closeNet();
+  state.online = freshOnline();
+  state.opponent = state.soloOpponent;
+}
+
+function applyJoinCode(code) {
+  setPlay("online");
+  state.online.joinCode = code;
+  lobbyEls.joinInput.value = code;
+  refreshOnlineUi();
+}
+
+function retryOnline() {
+  const o = state.online;
+  if (o.status === "lost" && net) net.retry();
+  else if (o.role === "guest" && o.code) joinRoom(o.code);
+  else hostRoom();
+}
+
+function onNetEvent(ev) {
+  const o = state.online;
+  o.notice = "";
+  if (ev.type === "status") {
+    o.status = ev.status;
+    if (ev.status === "connected") o.error = "";
+  } else if (ev.type === "room") {
+    o.code = ev.code;
+    o.link = inviteUrl(pageHref(), ev.code);
+  } else if (ev.type === "ready") {
+    onNetReady();
+  } else if (ev.type === "message") {
+    onNetMessage(ev.msg);
+  } else if (ev.type === "error") {
+    o.error = NET_ERRORS[ev.code] || NET_ERRORS.network;
+  }
+  refreshOnlineUi();
+}
+
+// Salomlashish tugadi (birinchi marta yoki qayta ulanganda).
+function onNetReady() {
+  const o = state.online;
+  if (o.role === "host") {
+    if (!o.started) {
+      o.started = true;
+      o.game = 1;
+      o.hostColor = state.humanColor;
+    }
+    sendNet(netMsg.start(o.hostColor, o.game, state.moves, state.resignedBy));
+  } else if (state.resignedBy && state.resignedBy === state.humanColor) {
+    // Taslim bo'lish xabari uzilish paytida yo'qolgan bo'lishi mumkin.
+    sendNet(netMsg.resign());
+  }
+}
+
+function onNetMessage(m) {
+  const o = state.online;
+  if (m.t === "start") {
+    if (o.role === "guest") applyStart(m);
+    return;
+  }
+  if (m.t === "sync") {
+    // Taklif qiluvchi — asosiy: so'rovga o'z ro'yxati bilan javob beradi. Mehmon kelgan ro'yxatni oladi.
+    if (o.role === "host") sendNet(netMsg.sync(state.moves));
+    else if (m.moves) loadOnlinePosition(m.moves, true);
+    return;
+  }
+  if (!o.started) return;
+  if (m.t === "move") {
+    if (state.resignedBy) return;
+    const d = checkIncomingMove(state, m, state.humanColor);
+    if (d.action === "apply") {
+      if (state.friendHand) state.friendHand.g = null;
+      commitMove(d.move.from, d.move.to, d.move.promoType || "Q");
+    } else if (d.action === "sync") {
+      sendNet(netMsg.sync(state.moves));
+    }
+  } else if (m.t === "hand") {
+    setFriendHand(m);
+  } else if (m.t === "resign") {
+    if (state.resignedBy || state.gameOver) return;
+    state.resignedBy = oppositeColor(state.humanColor);
+    cancelGrab();
+    state.promotion = null;
+    updateGameStateFlags();
+    sfx.gameOver(true);
+  } else if (m.t === "rematch") {
+    o.remoteRematch = true;
+    if (o.role === "host" && o.localRematch) startNextOnlineGame();
+  }
+}
+
+// Mehmon: o'yin boshlandi yoki qayta ulangandan keyin holat keldi.
+function applyStart(m) {
+  const o = state.online;
+  const sameGame = o.started && m.game === o.game;
+  const local = state.moves.slice();
+  o.started = true;
+  o.game = m.game;
+  o.hostColor = m.hostColor;
+  if (!sameGame) {
+    o.localRematch = false;
+    o.remoteRematch = false;
+  }
+  state.humanColor = oppositeColor(m.hostColor);
+  state.resignedBy = m.resigned || (sameGame ? state.resignedBy : null);
+  loadOnlinePosition(m.moves, sameGame, local);
+  setOrientation(state.humanColor);
+}
+
+// Pozitsiyani yurishlar ro'yxatidan tiklaydi. allowResend: bizdagi bitta o'z yurishimiz do'stga
+// yetib bormagan bo'lsa, uni qayta qilamiz (commitMove uni yana yuboradi).
+function loadOnlinePosition(moves, allowResend, local = state.moves.slice()) {
+  const pos = replayMoves(moves);
+  if (!pos) return;
+  cancelGrab();
+  state.promotion = null;
+  state.board = pos.board;
+  state.turn = pos.turn;
+  state.castling = pos.castling;
+  state.enPassant = pos.enPassant;
+  state.moves = pos.moves;
+  state.boardVersion += 1;
+  updateGameStateFlags();
+  renderBoard();
+  if (!allowResend) return;
+  const { resend } = reconcile(local, moves, state.humanColor);
+  const move = resend && uciToMove(state.board, positionCtx(), resend, state.turn);
+  if (move && !state.gameOver) commitMove(move.from, move.to, move.promoType || "Q");
+}
+
+// Taklif qiluvchi: ikkalasi rozi — yangi o'yin, ranglar almashadi.
+function startNextOnlineGame() {
+  const o = state.online;
+  o.game += 1;
+  o.hostColor = oppositeColor(o.hostColor);
+  o.localRematch = false;
+  o.remoteRematch = false;
+  state.resignedBy = null;
+  state.humanColor = o.hostColor;
+  loadOnlinePosition([], false);
+  setOrientation(state.humanColor);
+  sendNet(netMsg.start(o.hostColor, o.game, [], null));
+}
+
+// "Yangi o'yin" tugmasi online'da: o'yin paytida — taslim bo'lish (ikki marta bosiladi), tugagach — qayta o'ynash.
+function onNewGameButton() {
+  if (!isOnlineGame()) {
+    resetGame();
+    return;
+  }
+  const o = state.online;
+  if (!o.started) return;
+  if (!state.gameOver) {
+    const now = performance.now();
+    if (now > o.confirmResignUntil) {
+      o.confirmResignUntil = now + 3000;
+    } else {
+      o.confirmResignUntil = 0;
+      state.resignedBy = state.humanColor;
+      cancelGrab();
+      state.promotion = null;
+      updateGameStateFlags();
+      sfx.gameOver(true);
+      sendNet(netMsg.resign());
+    }
+  } else if (!o.localRematch) {
+    o.localRematch = true;
+    sendNet(netMsg.rematch());
+    if (o.role === "host" && o.remoteRematch) startNextOnlineGame();
+  }
+  refreshOnlineUi();
+}
+
+function newGameLabel() {
+  if (!isOnlineGame()) return "Yangi o‘yin";
+  const o = state.online;
+  if (!state.gameOver) return performance.now() < o.confirmResignUntil ? "Rostdan taslim?" : "Taslim bo‘lish";
+  if (o.localRematch) return "Javob kutilmoqda…";
+  return o.remoteRematch ? "Qayta o‘ynash ✓" : "Qayta o‘ynash";
+}
+
+// O'z qo'limizni do'stga yuboramiz: faqat o'zgarganda va ~15 marta/s dan ko'p emas.
+function maybeSendHand(ts) {
+  if (!isOnlineGame() || !state.online.started || state.online.status !== "connected") return;
+  const t = trackers.solo;
+  const visible = t.handDetected && t.landmarks && t.normX != null;
+  const grab = state.drag.active && state.drag.from ? squareName(state.drag.from) : null;
+  const key = visible ? t.resultSeq + ":" + grab : "none";
+  if (key === lastHandKey || ts - lastHandSentAt < HAND_SEND_MS) return;
+  lastHandKey = key;
+  lastHandSentAt = ts;
+  if (!visible) {
+    sendNet(netMsg.noHand());
+    return;
+  }
+  const p = orientPoint(clamp(t.normX, 0, 1), clamp(t.normY, 0, 1), state.orientation);
+  const r3 = (n) => Math.round(n * 1000) / 1000;
+  sendNet(netMsg.hand(r3(p.x), r3(p.y), packHand(t.landmarks), grab));
+}
+
+function setFriendHand(m) {
+  if (m.x === null) {
+    state.friendHand = null;
+    return;
+  }
+  const p = orientPoint(m.x, m.y, state.orientation);
+  const seq = state.friendHand ? state.friendHand.seq + 1 : 1;
+  state.friendHand = { x: p.x, y: p.y, pts: m.lm ? unpackHand(m.lm) : null, g: m.g, at: performance.now(), seq };
+}
+
+function friendHandVisible() {
+  return Boolean(state.friendHand && performance.now() - state.friendHand.at < FRIEND_HAND_TTL_MS);
+}
+
+// Do'st hozir ushlab turgan dona: { square, piece } yoki null.
+function friendCarry() {
+  const fh = state.friendHand;
+  if (!fh || !fh.g || !isOnlineGame() || !state.online.started || state.resignedBy) return null;
+  if (state.turn === state.humanColor || !friendHandVisible()) return null;
+  const square = parseSquare(fh.g);
+  const piece = state.board[square.row][square.col];
+  if (!piece || pieceColor(piece) === state.humanColor) return null;
+  return { square, piece };
+}
+
+function onlineStatusText() {
+  const o = state.online;
+  if (o.status === "failed") return o.error || NET_ERRORS.network;
+  if (o.status === "lost") return "Aloqa uzildi";
+  if (o.status === "reconnecting") return o.role === "host" ? "Do‘stingiz uzildi — kutilmoqda…" : "Aloqa uzildi — qayta ulanmoqda…";
+  if (!o.started) {
+    if (o.role === "host") return o.code ? "Do‘stingiz kutilmoqda… Kod: " + o.code : "Xona ochilmoqda…";
+    return o.role === "guest" ? "Ulanmoqda…" : "Online: do‘stni taklif qiling yoki kod bilan qo‘shiling";
+  }
+  if (state.gameOver) {
+    if (o.localRematch) return "Do‘stingiz javobi kutilmoqda…";
+    return o.remoteRematch ? "Do‘stingiz qayta o‘ynashni taklif qilmoqda" : "O‘yin tugadi";
+  }
+  return isHumanTurn() ? "Sizning navbatingiz" : "Do‘stingiz yurmoqda…";
+}
+
+function lobbyStatusText() {
+  const o = state.online;
+  if (o.notice) return o.notice;
+  if (o.error) return o.error;
+  if (o.status === "opening") return "Xona ochilmoqda…";
+  if (o.status === "waiting") return "Havolani do‘stingizga yuboring. Do‘stingiz kutilmoqda…";
+  if (o.status === "connecting") return "Ulanmoqda…";
+  if (o.status === "connected") return "Ulandi! Kamerani yoqing va o‘yinga o‘ting.";
+  if (o.status === "reconnecting") return "Aloqa uzildi — qayta ulanmoqda…";
+  if (o.status === "lost") return "Aloqa uzildi.";
+  return o.joinCode ? "Kamerani yoqing — o‘yinga avtomatik ulanasiz." : "";
+}
+
+function renderLobby() {
+  const o = state.online;
+  const L = lobbyEls;
+  const hosting = o.role === "host";
+  L.inviteCard.hidden = !o.joinCode || hosting;
+  setText(L.inviteCode, o.joinCode);
+  L.inviteBtn.hidden = hosting;
+  L.roomBox.hidden = !(hosting && o.code);
+  setText(L.roomCode, o.code);
+  if (L.roomLink.value !== o.link) L.roomLink.value = o.link;
+  L.shareBtn.hidden = !(typeof navigator !== "undefined" && navigator.share);
+  L.joinForm.hidden = hosting;
+  setText(L.status, lobbyStatusText());
+}
+
+function renderNetNotice() {
+  const o = state.online;
+  const show = isOnlineGame() && state.phase === "game" && (o.status === "lost" || o.status === "failed");
+  netNoticeEl.classList.toggle("hidden", !show);
+  if (show) setText(netNoticeText, o.status === "lost" ? "Aloqa uzildi — do‘stingiz qaytmadi." : (o.error || NET_ERRORS.network));
+}
+
+function refreshOnlineUi() {
+  updateSelectionUi();
+  updateStatusLine();
+}
+
+function copyInviteLink() {
+  const link = state.online.link;
+  if (!link) return;
+  const selectLink = () => {
+    lobbyEls.roomLink.focus();
+    lobbyEls.roomLink.select();
+  };
+  const clip = typeof navigator !== "undefined" && navigator.clipboard;
+  if (!clip || !clip.writeText) {
+    selectLink();
+    return;
+  }
+  clip.writeText(link).then(() => {
+    state.online.notice = "Havola nusxalandi — do‘stingizga yuboring.";
+    refreshOnlineUi();
+  }, selectLink);
+}
+
+function shareInviteLink() {
+  if (typeof navigator === "undefined" || !navigator.share || !state.online.link) return;
+  navigator.share({ title: "CV Chess", text: "Keling, qo‘l bilan shaxmat o‘ynaymiz!", url: state.online.link }).catch(() => {});
+}
+
 function initBoardDom() {
   const frag = document.createDocumentFragment();
   squareEls.length = 0;
@@ -417,7 +897,11 @@ function updateGameStateFlags() {
   const result = evaluatePosition(state.board, state.turn, positionCtx());
   state.checkSquares = result.checks.map((p) => moveKey(p.row, p.col));
 
-  if (result.status === "checkmate") {
+  if (state.resignedBy) {
+    state.gameOver = true;
+    state.gameOverText = (state.resignedBy === state.humanColor ? "Siz taslim bo‘ldingiz." : "Do‘stingiz taslim bo‘ldi.")
+      + "\n" + (state.resignedBy === "w" ? "Qora" : "Oq") + " g‘alaba qozondi.";
+  } else if (result.status === "checkmate") {
     state.gameOver = true;
     state.gameOverText = "Shox-mat! O‘yin tugadi.\n" + (result.winner === "w" ? "Oq g‘alaba qozondi." : "Qora g‘alaba qozondi.");
   } else if (result.status === "stalemate") {
@@ -537,7 +1021,9 @@ function commitMove(from, to, promoType = "Q") {
   const movingPiece = state.board[from.row][from.col];
   const isCapture = Boolean(state.board[to.row][to.col]) || Boolean(to.enPassant);
   const isPromotion = isPromotionMove(movingPiece, to);
-  state.moves.push(moveToUci(from, to, isPromotion ? promoType : null));
+  const mover = state.turn;
+  const uci = moveToUci(from, to, isPromotion ? promoType : null);
+  state.moves.push(uci);
   state.board = applyMoveOnBoard(state.board, from, to, promoType);
   if (to.castle) {
     // Rux shohdan keyin o'zi sirpanib boradi (renderBoard'da Web Animations bilan).
@@ -551,6 +1037,7 @@ function commitMove(from, to, promoType = "Q") {
   switchTurn();
   updateGameStateFlags();
   playMoveSound({ isCapture, isPromotion, isCastle: Boolean(to.castle) });
+  if (isOnlineGame() && mover === state.humanColor) sendNet(netMsg.move(uci, state.moves.length));
   maybeStartComputerTurn();
 }
 
@@ -578,10 +1065,11 @@ function resetGame() {
   state.enPassant = null;
   state.promotion = null;
   state.moves = [];
+  state.resignedBy = null;
   state.humanColor = state.colorChoice === "random"
     ? (Math.random() < 0.5 ? "w" : "b")
     : state.colorChoice;
-  setOrientation(isComputerGame() ? state.humanColor : "w");
+  setOrientation(seatColor());
   updateGameStateFlags();
   renderBoard();
   updateSelectionUi();
@@ -664,6 +1152,7 @@ function updateStatusLine() {
   if (isComputerGame() && !state.gameOver && !isHumanTurn()) {
     text = (state.thinking ? "Kompyuter o‘ylayapti…" : "Kompyuter yurmoqda…") + " | " + text;
   }
+  if (isOnlineGame()) text = onlineStatusText() + " | " + text;
   if (state.computerError) text += " | " + state.computerError;
   if (state.promotion) {
     text = "Piyoda qaysi figuraga aylansin? Kerakli figurani chimchib tanlang (boshqa joy — bekor qilish).";
@@ -673,6 +1162,9 @@ function updateStatusLine() {
   setText(statusLine, text);
   setText(turnText, "Navbat: " + colorName(state.turn));
   turnBadge.dataset.turn = state.turn;
+  setText(newGameBtn, newGameLabel());
+  newGameBtn.disabled = isOnlineGame() && !state.online.started;
+  renderNetNotice();
 
   if (state.mode === 2) {
     ["w", "b"].forEach((color) => {
@@ -691,11 +1183,17 @@ function updateDebugPanel() {
   setText(debugText, debugLines().join("\n"));
 }
 
+function opponentDebugText() {
+  if (isComputerGame()) return "kompyuter, " + state.level + "-daraja, siz — " + colorName(state.humanColor);
+  if (isOnlineGame()) return "online (" + (state.online.role || "-") + ", " + state.online.status + "), siz — " + colorName(state.humanColor);
+  return "o‘zim";
+}
+
 function debugLines() {
   const fmt = (v, d = 2) => (typeof v === "number" && Number.isFinite(v)) ? v.toFixed(d) : "-";
   const lines = [
     "Rejim: " + state.mode + " kishi",
-    "Raqib: " + (isComputerGame() ? "kompyuter, " + state.level + "-daraja, siz — " + colorName(state.humanColor) : "o‘zim"),
+    "Raqib: " + opponentDebugText(),
     "Ekran: " + fmt(state.perf.renderFps, 0) + " fps | Qo‘l modeli: " + fmt(state.perf.modelFps, 0) + " fps",
     "(qo‘l modeli 20 fps dan past bo‘lsa — kuzatuv sekinlashadi)"
   ];
@@ -765,6 +1263,7 @@ function updateCursorAndHover(nowTs) {
   }
 
   const carry = robotCarrying() ? state.robot : null;
+  const friend = carry ? null : friendCarry();
   let dragX = null;
   let dragY = null;
   let dragPiece = null;
@@ -776,6 +1275,10 @@ function updateCursorAndHover(nowTs) {
     dragX = carry.frame.x;
     dragY = carry.frame.y;
     dragPiece = carry.piece;
+  } else if (friend) {
+    dragX = state.friendHand.x * size;
+    dragY = state.friendHand.y * size;
+    dragPiece = friend.piece;
   }
   if (dragPiece) {
     const pieceSize = Math.round((size / 8) * 0.95) + "px";
@@ -806,8 +1309,11 @@ function drawHandShadows() {
     : [];
   // Kompyuter qo'li soya o'chirilgan bo'lsa ham chiziladi — u kompyuter yurishining yagona ko'rsatkichi.
   const robot = state.robot && state.robot.frame;
+  // Do'st qo'li ham soya o'chirilgan bo'lsa ko'rinadi: u do'st nima qilayotganining yagona ko'rsatkichi.
+  const friend = isOnlineGame() && friendHandVisible() && state.friendHand.pts ? state.friendHand : null;
   const parts = visible.map((t) => t.id + ":" + t.resultSeq + ":" + Math.round(t.smoothX) + "," + Math.round(t.smoothY));
   if (robot) parts.push("r:" + Math.round(robot.x) + "," + Math.round(robot.y) + "," + robot.pinch.toFixed(2));
+  if (friend) parts.push("f:" + friend.seq);
   const signature = parts.length === 0 ? "" : Math.round(size) + "|" + state.tracking.id + "|" + parts.join("|");
   if (signature === shadowSignature) return;
   shadowSignature = signature;
@@ -834,6 +1340,10 @@ function drawHandShadows() {
     shadowCtx.globalAlpha = 0.85;
     paintHand(shadowCtx, poseToBoard(pinchPose(robot.pinch), robot.x, robot.y, cell, true), cell, HAND_STYLES.robot);
   }
+  if (friend) {
+    shadowCtx.globalAlpha = 0.8;
+    paintHand(shadowCtx, poseToBoard(friend.pts, friend.x * size, friend.y * size, cell, true), cell, HAND_STYLES.friend);
+  }
   shadowCtx.globalAlpha = 1;
 }
 
@@ -845,6 +1355,7 @@ function renderBoard() {
     getPromotionOptions(state.promotion).forEach((o) => promoMap.set(moveKey(o.row, o.col), o));
   }
   const originSq = state.drag.active ? state.drag.from : (state.promotion ? state.promotion.from : null);
+  const friend = friendCarry();
 
   squareEls.forEach(({ sq, pieceSpan, row, col }) => {
     const key = moveKey(row, col);
@@ -853,7 +1364,8 @@ function renderBoard() {
 
     const isOrigin = Boolean(originSq && originSq.row === row && originSq.col === col);
     const robotLifted = robotCarrying() && state.robot.move.from.row === row && state.robot.move.from.col === col;
-    const hiddenByDrag = (state.drag.active && isOrigin) || robotLifted;
+    const friendLifted = Boolean(friend && friend.square.row === row && friend.square.col === col);
+    const hiddenByDrag = (state.drag.active && isOrigin) || robotLifted || friendLifted;
     if (promoOption) {
       setPiece(pieceSpan, promoOption.piece);
     } else {
@@ -1005,6 +1517,8 @@ function startWarmup() {
   enableCameraBtn.disabled = false;
   setText(enableCameraBtn, "O‘yinga o‘tish");
   renderWarmup();
+  // Havola orqali kelgan do'st kamerani yoqqach o'yinga ulanadi.
+  if (isOnlineGame() && state.online.joinCode && !state.online.role) joinRoom(state.online.joinCode);
 }
 
 function enterGame() {
@@ -1067,6 +1581,12 @@ function uiStateKey() {
     state.gameOver, state.cameraOn, state.trackingError, state.showShadow, state.orientation,
     state.opponent, state.level, state.thinking, state.computerError,
     state.robot ? state.robot.phase : ""];
+  if (isOnlineGame()) {
+    const o = state.online;
+    const friend = friendCarry();
+    parts.push(o.status, o.started, o.game, o.localRematch, o.remoteRematch, o.error, state.resignedBy,
+      performance.now() < o.confirmResignUntil, friend ? friend.square.row + "," + friend.square.col : "");
+  }
   trackersInUse().forEach((t) => parts.push(t.resultSeq, t.handDetected, t.pinch));
   return parts.join("|");
 }
@@ -1100,6 +1620,7 @@ function animationLoop(ts) {
   }
 
   updateInteractionTransitions();
+  maybeSendHand(ts);
 
   // Ekran 60–120 Hz da yangilanadi, qo'l natijasi esa ~30 marta keladi. Taxta, soya va matnlar
   // faqat biror narsa o'zgarganda qayta chiziladi — qo'l modeliga ko'proq vaqt qoladi.
@@ -1109,7 +1630,7 @@ function animationLoop(ts) {
     drawHandShadows();
     renderBoard();
     updateStatusLine();
-  } else if (state.robot) {
+  } else if (state.robot || isOnlineGame()) {
     drawHandShadows();
   }
   if (ts - lastDebugTs > 250) {
@@ -1136,7 +1657,7 @@ function setMode(mode) {
   trackers.b.cursorEl.classList.toggle("hidden", state.mode !== 2);
   handCtx.clearRect(0, 0, handCanvas.width, handCanvas.height);
 
-  setOrientation(isComputerGame() ? state.humanColor : "w");
+  setOrientation(seatColor());
   updateSelectionUi();
 
   if (hands) hands.setOptions({ maxNumHands: state.mode });
@@ -1275,13 +1796,25 @@ function boot() {
   loadSettings();
   setMode(1);
   resetGame();
+  const joinCode = readJoinCode(typeof location !== "undefined" ? location.search : "");
+  if (joinCode) applyJoinCode(joinCode);
   enableCameraBtn.addEventListener("click", onRailButton);
-  newGameBtn.addEventListener("click", resetGame);
+  newGameBtn.addEventListener("click", onNewGameButton);
+  lobbyEls.inviteBtn.addEventListener("click", hostRoom);
+  lobbyEls.cancelBtn.addEventListener("click", cancelRoom);
+  lobbyEls.copyBtn.addEventListener("click", copyInviteLink);
+  lobbyEls.shareBtn.addEventListener("click", shareInviteLink);
+  lobbyEls.joinForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    joinRoom(lobbyEls.joinInput.value);
+  });
+  netRetryBtn.addEventListener("click", retryOnline);
+  netLocalBtn.addEventListener("click", () => setPlay("two"));
   soundBtn.addEventListener("click", toggleSound);
   debugBtn.addEventListener("click", toggleDebug);
   shadowBtn.addEventListener("click", toggleShadow);
   document.querySelectorAll("button[data-mode]").forEach((btn) => {
-    btn.addEventListener("click", () => setMode(Number(btn.dataset.mode)));
+    btn.addEventListener("click", () => chooseCard(Number(btn.dataset.mode)));
   });
   document.querySelectorAll("button[data-play]").forEach((btn) => {
     btn.addEventListener("click", () => setPlay(btn.dataset.play));
@@ -1312,7 +1845,8 @@ export const __test = {
   state,
   trackers,
   setMode,
-  setOpponent, setColorChoice, setLevel, setPlay,
+  setOpponent, setColorChoice, setLevel, setPlay, chooseCard,
+  setNetFactory, hostRoom, joinRoom, cancelRoom, retryOnline, applyJoinCode, onNewGameButton, friendCarry,
   setComputerFactory, maybeStartComputerTurn, updateRobot,
   renderBoard,
   debugLines,
