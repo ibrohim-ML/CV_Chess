@@ -125,6 +125,7 @@
         </div>
         <button id="shadowBtn" class="icon-btn" type="button" title="Qo‘l soyasi (S)" aria-label="Qo‘l soyasini yoqish/o‘chirish">✋</button>
         <button id="soundBtn" class="icon-btn" type="button" title="Ovoz (M)" aria-label="Ovozni yoqish/o‘chirish">🔊</button>
+        <button id="helpBtn" class="icon-btn" type="button" title="Qo‘llanma (H)" aria-label="Qanday o‘ynaladi — qo‘llanma" aria-haspopup="dialog">📖</button>
         <button id="debugBtn" class="icon-btn off" type="button" title="Nosozlik paneli (D)" aria-label="Nosozlik paneli">D</button>
         <button id="newGameBtn" class="secondary-btn" type="button">Yangi o‘yin</button>
       </div>
@@ -187,6 +188,91 @@
       <pre id="debugText">Kamera kutilmoqda...</pre>
     </aside>
   </main>
+
+  <!-- Qo'llanma: "📖" tugmasi yoki H. Qo'l rasmlari js/help.js da chiziladi. -->
+  <dialog id="helpDialog" class="help" aria-labelledby="helpTitle">
+    <header class="help-head">
+      <p class="help-kicker">Qo‘llanma</p>
+      <h2 id="helpTitle" class="help-title">Qanday o‘ynaladi</h2>
+      <p class="help-lead">Sichqoncha ham, klaviatura ham kerak emas — faqat qo‘lingiz va kamera.</p>
+      <button id="helpCloseBtn" class="help-close" type="button" aria-label="Qo‘llanmani yopish">×</button>
+    </header>
+
+    <div class="help-body">
+      <section class="help-section" aria-labelledby="helpMoves">
+        <h3 id="helpMoves">Uch harakat — butun o‘yin</h3>
+        <ol class="help-steps">
+          <li class="help-step">
+            <figure data-hand="0" data-ring></figure>
+            <span class="help-num">1</span>
+            <h4>Ko‘rsating</h4>
+            <p>Kaftingizni kameraga qarating. Bosh va ko‘rsatkich barmoq uchlari o‘rtasidagi nuqta — kursor.</p>
+          </li>
+          <li class="help-step">
+            <figure data-hand="1" data-piece="wN"></figure>
+            <span class="help-num">2</span>
+            <h4>Chimching</h4>
+            <p>Kursorni donaga olib boring va ikki barmoqni birlashtiring — dona qo‘lingizda, yurish mumkin bo‘lgan kataklar belgilanadi.</p>
+          </li>
+          <li class="help-step">
+            <figure data-hand="0" data-piece="wN" data-drop></figure>
+            <span class="help-num">3</span>
+            <h4>Qo‘yib yuboring</h4>
+            <p>Chimchib turgancha kerakli katakka boring va barmoqlarni oching. Katakka yaqin bo‘lsangiz, dona o‘zi o‘rniga tushadi.</p>
+          </li>
+        </ol>
+        <p class="help-note"><strong>Piyoda oxirgi qatorga yetsa,</strong> taxtada to‘rt figura chiqadi — keraklisini chimchib tanlang.</p>
+      </section>
+
+      <section class="help-section" aria-labelledby="helpModes">
+        <h3 id="helpModes">Rejimlar</h3>
+        <div class="help-modes">
+          <article class="help-mode">
+            <h4><span aria-hidden="true">1</span> Bir kishi · O‘zim</h4>
+            <p>Bitta qo‘l bilan ikkala tomon uchun yurasiz — mashq qilish uchun qulay.</p>
+          </article>
+          <article class="help-mode">
+            <h4><span aria-hidden="true">♚</span> Kompyuter</h4>
+            <p>Stockfish bilan o‘ynaysiz: 5 daraja, rangingizni tanlaysiz. Kompyuter ham o‘z “qo‘li” bilan yuradi.</p>
+          </article>
+          <article class="help-mode">
+            <h4><span aria-hidden="true">2</span> Ikki kishi · Bir kamerada</h4>
+            <p>Oq — o‘ng qo‘l bilan, kameraning o‘ng tomonida. Qora — chap qo‘l bilan, chap tomonda. Har biriga alohida kamera oynasi.</p>
+          </article>
+          <article class="help-mode">
+            <h4><span aria-hidden="true">⇄</span> Ikki kishi · Online</h4>
+            <p>“Do‘stni taklif qilish” → havolani yuboring. Har kim o‘z kamerasi bilan o‘ynaydi va do‘stining qo‘l soyasini ko‘radi.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="help-section" aria-labelledby="helpKeys">
+        <h3 id="helpKeys">Tugmalar</h3>
+        <dl class="help-keys">
+          <div><dt><span class="help-icon">✋</span><kbd>S</kbd></dt><dd>Taxtadagi qo‘l soyasi</dd></div>
+          <div><dt><span class="help-icon">🔊</span><kbd>M</kbd></dt><dd>Ovozni yoqish/o‘chirish</dd></div>
+          <div><dt><span class="help-icon">📖</span><kbd>H</kbd></dt><dd>Shu qo‘llanma</dd></div>
+          <div><dt><span class="help-icon help-icon-text">D</span><kbd>D</kbd></dt><dd>Nosozlik paneli: tezlik (fps) va qo‘l ma’lumotlari</dd></div>
+          <div><dt><span class="help-icon help-icon-wide">Yangi o‘yin</span></dt><dd>Boshidan boshlash. Online o‘yinda — “Taslim bo‘lish” (ikki marta bosiladi), o‘yin tugagach — “Qayta o‘ynash”.</dd></div>
+        </dl>
+      </section>
+
+      <section class="help-section" aria-labelledby="helpTips">
+        <h3 id="helpTips">Yaxshi natija uchun</h3>
+        <ul class="help-tips">
+          <li><strong>Yorug‘lik</strong> yuzingiz tomonda bo‘lsin, orqangizda emas.</li>
+          <li><strong>Qo‘l kameradan 40–80 sm</strong> uzoqlikda, kamera oynasida butunlay ko‘rinsin.</li>
+          <li><strong>Kaft kameraga qaragan,</strong> barmoqlar ochiq — shunda chimchish aniq seziladi.</li>
+          <li><strong>Qo‘l bir lahza yo‘qolsa,</strong> dona tushib ketmaydi — qo‘lni yana ko‘rsating.</li>
+        </ul>
+      </section>
+    </div>
+
+    <footer class="help-foot">
+      <p>Video qurilmangizdan chiqmaydi — qo‘l butunlay brauzerning o‘zida aniqlanadi.</p>
+      <button id="helpOkBtn" class="help-ok" type="button">Tushunarli</button>
+    </footer>
+  </dialog>
 
   <!-- Figuralar uchun umumiy gradientlar (oq — shimshod, qora — qora daraxt yog'ochi). -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">

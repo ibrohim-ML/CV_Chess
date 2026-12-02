@@ -17,6 +17,8 @@ function makeElement() {
     appendChild() {},
     addEventListener() {},
     setAttribute() {},
+    removeAttribute() {},
+    focus() {},
     hasAttribute() { return false; },
     querySelector() { return makeElement(); },
     querySelectorAll() { return []; },

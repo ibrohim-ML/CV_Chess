@@ -40,6 +40,7 @@ import {
 } from "./net/protocol.js";
 import { setPiece } from "./pieces.js";
 import { sfx } from "./sound.js";
+import { renderHelpFigures } from "./help.js";
 
 const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"];
 // index.html dagi hands.js skript tegidagi versiya bilan bir xil bo'lishi shart.
@@ -68,6 +69,10 @@ const gameOverBannerEl = document.getElementById("gameOverBanner");
 const newGameBtn = document.getElementById("newGameBtn");
 const soundBtn = document.getElementById("soundBtn");
 const debugBtn = document.getElementById("debugBtn");
+const helpBtn = document.getElementById("helpBtn");
+const helpDialog = document.getElementById("helpDialog");
+const helpCloseBtn = document.getElementById("helpCloseBtn");
+const helpOkBtn = document.getElementById("helpOkBtn");
 const shadowBtn = document.getElementById("shadowBtn");
 const debugPanel = document.getElementById("debugPanel");
 const shadowCanvas = document.getElementById("shadowCanvas");
@@ -126,6 +131,7 @@ trackers.b.cursorEl = document.getElementById("cursorB");
 
 const state = {
   mode: 1,
+  helpOpen: false,        // qo'llanma ochiq — dona ushlash to'xtatiladi
   // Bir kishilik rejimda raqib: "self" — o'yinchi ikkala tomon uchun, "computer" — Stockfish,
   // "online" — boshqa kompyuterdagi do'st (bitta qo'l bilan kuzatiladi, shuning uchun mode 1).
   opponent: "self",
@@ -1567,8 +1573,8 @@ function updateInteractionTransitions() {
   const pinch = t.pinch;
   const prev = t.prevPinch;
 
-  // O'yin tugagan yoki kompyuter navbati: o'yinchi dona ushlay olmaydi.
-  if (state.gameOver || !isHumanTurn()) {
+  // O'yin tugagan, kompyuter navbati yoki qo'llanma ochiq: o'yinchi dona ushlay olmaydi.
+  if (state.gameOver || !isHumanTurn() || state.helpOpen) {
     if (state.drag.active) cancelGrab();
   } else {
     if (pinch && !prev) {
@@ -1799,6 +1805,41 @@ function toggleShadow() {
   drawHandShadows();
 }
 
+// Qo'llanma oynasi (📖 yoki H). Rasmlar birinchi ochilganda bir marta chiziladi.
+let helpFiguresReady = false;
+
+function openHelp() {
+  if (state.helpOpen) return;
+  if (!helpFiguresReady) {
+    renderHelpFigures(helpDialog);
+    helpFiguresReady = true;
+  }
+  state.helpOpen = true;
+  helpBtn.classList.add("on");
+  if (typeof helpDialog.showModal === "function") helpDialog.showModal();
+  else helpDialog.setAttribute("open", "");
+}
+
+// Esc bilan yopilganda faqat "close" hodisasi keladi (u kechikib keladi), shuning uchun ikkala yo'l ham shu yerga.
+function onHelpClosed() {
+  if (!state.helpOpen) return;
+  state.helpOpen = false;
+  helpBtn.classList.remove("on");
+  helpBtn.focus();
+}
+
+function closeHelp() {
+  if (!state.helpOpen) return;
+  if (helpDialog.open && typeof helpDialog.close === "function") helpDialog.close();
+  else helpDialog.removeAttribute("open");
+  onHelpClosed();
+}
+
+function toggleHelp() {
+  if (state.helpOpen) closeHelp();
+  else openHelp();
+}
+
 function toggleDebug() {
   const show = debugPanel.classList.contains("hidden");
   debugPanel.classList.toggle("hidden", !show);
@@ -1832,6 +1873,12 @@ function boot() {
   soundBtn.addEventListener("click", toggleSound);
   debugBtn.addEventListener("click", toggleDebug);
   shadowBtn.addEventListener("click", toggleShadow);
+  helpBtn.addEventListener("click", openHelp);
+  helpCloseBtn.addEventListener("click", closeHelp);
+  helpOkBtn.addEventListener("click", closeHelp);
+  helpDialog.addEventListener("close", onHelpClosed);
+  // Oyna tashqarisiga (qorong'i fonga) bosilsa yopiladi.
+  helpDialog.addEventListener("click", (e) => { if (e.target === helpDialog) closeHelp(); });
   document.querySelectorAll("button[data-mode]").forEach((btn) => {
     btn.addEventListener("click", () => chooseCard(Number(btn.dataset.mode)));
   });
@@ -1849,7 +1896,11 @@ function boot() {
   });
   document.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    // Matn maydonida (masalan, xona kodi) harf yozish tugmalarni bosmasin.
+    const tag = e.target && e.target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
     const key = (e.key || "").toLowerCase();
+    if (key === "h") toggleHelp();
     if (key === "d") toggleDebug();
     if (key === "m") toggleSound();
     if (key === "s") toggleShadow();
@@ -1862,6 +1913,7 @@ boot();
 export const __test = {
   setOrientation,
   state,
+  openHelp, closeHelp, toggleHelp,
   trackers,
   setMode,
   setOpponent, setColorChoice, setLevel, setPlay, chooseCard,
