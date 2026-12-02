@@ -55,7 +55,7 @@ The first version was a single HTML file with basic piece movement and simple pi
 - Translucent hand shadow on the board, debug panel with FPS
 
 **Engineering**
-- Split into ES modules (`engine`, `tracking`, `pieces`, `sound`, `main`) with 34 automated tests
+- Split into ES modules (`engine`, `tracking`, `pieces`, `sound`, `ai`, `handShadow`, `main`) with 81 automated tests
 - Pinned MediaPipe versions with Subresource Integrity (SRI) checks
 - Rendering only on change, so hand tracking keeps its frame rate
 - Clear camera error messages (permission, busy camera, no camera, insecure page)
@@ -114,7 +114,7 @@ The first version was a single HTML file with basic piece movement and simple pi
 | Rendering | CSS Grid board, inline SVG pieces, Canvas 2D for the hand skeleton and shadow |
 | Sound | Web Audio API — every sound is synthesized, no audio files |
 | Code | Vanilla JavaScript, native ES modules, no frameworks, no build step |
-| Tests | Node.js built-in `node:test` (71 tests) |
+| Tests | Node.js built-in `node:test` (81 tests) |
 | Hosting | GitHub Pages (static) |
 | Local server | `serve.py` (Python standard library, no-cache headers) |
 
@@ -153,7 +153,7 @@ CV_Chess/
 │   ├── pieces.js       # Staunton-style SVG pieces
 │   ├── sound.js        # Synthesized wooden sounds (Web Audio)
 │   └── main.js         # UI, rendering, camera, warm-up — wires everything together
-├── tests/              # node:test suites: engine, tracking, full game flow
+├── tests/              # node:test suites: engine, tracking, Stockfish/UCI, full game flow
 ├── vendor/stockfish/   # Stockfish 19 lite (GPL-3.0), unmodified, with its licence
 ├── serve.py            # Local dev server without browser caching
 ├── package.json        # "type": "module" and the test script — no dependencies
@@ -226,7 +226,7 @@ Birinchi versiya bitta HTML fayldan iborat bo'lib, unda oddiy yurishlar va sodda
 - Taxtada qo'lning yarim shaffof soyasi, FPS ko'rsatadigan nosozlik paneli
 
 **Texnik tomoni**
-- Kod modullarga bo'lindi (`engine`, `tracking`, `pieces`, `sound`, `main`), 34 ta avtomatik test
+- Kod modullarga bo'lindi (`engine`, `tracking`, `pieces`, `sound`, `ai`, `handShadow`, `main`), 81 ta avtomatik test
 - MediaPipe versiyalari qat'iy belgilangan va SRI bilan tekshiriladi
 - Sahifa faqat o'zgarish bo'lganda qayta chiziladi — qo'l kuzatuvi tezligi saqlanadi
 - Kamera xatolari tushunarli: ruxsat yo'q, kamera band, kamera topilmadi, xavfsiz bo'lmagan sahifa
@@ -285,7 +285,7 @@ Birinchi versiya bitta HTML fayldan iborat bo'lib, unda oddiy yurishlar va sodda
 | Chizish | CSS Grid taxta, SVG figuralar, qo'l skeleti va soyasi uchun Canvas 2D |
 | Ovoz | Web Audio API — barcha ovozlar dasturda hosil qilinadi, audio fayl yo'q |
 | Kod | Sof JavaScript, brauzerning o'z ES modullari, framework va build yo'q |
-| Testlar | Node.js'ning o'z `node:test` vositasi (71 ta test) |
+| Testlar | Node.js'ning o'z `node:test` vositasi (81 ta test) |
 | Xosting | GitHub Pages (statik sayt) |
 | Mahalliy server | `serve.py` (Python standart kutubxonasi, keshsiz) |
 
@@ -324,7 +324,7 @@ CV_Chess/
 │   ├── pieces.js       # Staunton uslubidagi SVG figuralar
 │   ├── sound.js        # yog'och ovozlar (Web Audio)
 │   └── main.js         # interfeys, chizish, kamera, mashq — hammasini bog'laydi
-├── tests/              # node:test testlari: qoidalar, kuzatuv, to'liq o'yin oqimi
+├── tests/              # node:test testlari: qoidalar, kuzatuv, Stockfish/UCI, to'liq o'yin oqimi
 ├── vendor/stockfish/   # Stockfish 19 lite (GPL-3.0), o'zgartirilmagan, litsenziyasi bilan
 ├── serve.py            # keshsiz mahalliy server
 ├── package.json        # "type": "module" va test buyrug'i — kutubxona yo'q

@@ -267,7 +267,14 @@ function cancelComputer() {
   if (computer) computer.cancel();
 }
 
+// Dvijok (1.8 MB .wasm) kompyuter rejimi tanlangan zahoti yuklana boshlaydi — birinchi yurishgacha tayyor bo'ladi.
+function warmupComputer() {
+  const c = getComputer();
+  if (c.warmup) c.warmup();
+}
+
 function maybeStartComputerTurn() {
+  if (isComputerGame()) warmupComputer();
   if (!isComputerGame() || isHumanTurn() || state.gameOver) return;
   if (state.phase !== "game" || state.thinking || state.robot) return;
   requestComputerMove(0);
@@ -681,6 +688,10 @@ function updateStatusLine() {
 
 function updateDebugPanel() {
   if (debugPanel.classList.contains("hidden")) return;
+  setText(debugText, debugLines().join("\n"));
+}
+
+function debugLines() {
   const fmt = (v, d = 2) => (typeof v === "number" && Number.isFinite(v)) ? v.toFixed(d) : "-";
   const lines = [
     "Rejim: " + state.mode + " kishi",
@@ -688,6 +699,7 @@ function updateDebugPanel() {
     "Ekran: " + fmt(state.perf.renderFps, 0) + " fps | Qo‘l modeli: " + fmt(state.perf.modelFps, 0) + " fps",
     "(qo‘l modeli 20 fps dan past bo‘lsa — kuzatuv sekinlashadi)"
   ];
+  if (state.computerError) lines.splice(2, 0, "Dvijok: " + state.computerError);
   trackersInUse().forEach((t) => {
     lines.push(
       "",
@@ -701,7 +713,7 @@ function updateDebugPanel() {
     );
   });
   if (state.mode === 2) lines.push("", "Oxirgi qo‘l belgilari: " + (state.lastHandLabels || "-"));
-  setText(debugText, lines.join("\n"));
+  return lines;
 }
 
 function updateCursorAndHover(nowTs) {
@@ -1112,6 +1124,7 @@ function setMode(mode) {
   state.mode = mode === 2 ? 2 : 1;
   document.body.dataset.mode = String(state.mode);
   cancelComputer();
+  state.computerError = "";
   cancelGrab();
   Object.values(trackers).forEach(resetTracker);
   state.tracking = activeTracker();
@@ -1302,6 +1315,7 @@ export const __test = {
   setOpponent, setColorChoice, setLevel, setPlay,
   setComputerFactory, maybeStartComputerTurn, updateRobot,
   renderBoard,
+  debugLines,
   resetGame,
   commitMove,
   getLegalMoves,

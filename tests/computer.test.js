@@ -159,3 +159,29 @@ test("qidiruv paytida onerror: xato, keyingi so'rov yangi Worker bilan ishlaydi"
   assert.equal(await b, "e7e5");
   assert.equal(e.workers.length, 2);
 });
+
+test("warmup(): dvijok oldindan yuklanadi, qidiruv boshlanmaydi, keyingi so'rov qayta yuklamaydi", async () => {
+  const e = fakeEngine();
+  const c = createComputer({ createWorker: e.create });
+  await c.warmup();
+  assert.deepEqual(e.sent, ["uci", "setoption name Hash value 16", "isready"]);
+  assert.equal(await c.requestMove([], 1), "e7e5");
+  assert.equal(e.workers.length, 1);
+  assert.equal(e.sent.filter((s) => s === "uci").length, 1);
+});
+
+test("warmup(): yuklanmasa ham xato tashlamaydi, keyingi so'rov yangi Worker bilan urinib, xatoni o'zi qaytaradi", async () => {
+  const e = fakeEngine({ failOnCreate: true, silentWorkers: 99 });
+  const c = createComputer({ createWorker: e.create });
+  await c.warmup();
+  assert.equal(e.workers.length, 1);
+  await assert.rejects(c.requestMove([], 1), /Stockfish yuklanmadi/);
+  assert.equal(e.workers.length, 2);
+});
+
+test("sekin yuklanish: qo'l siqishuvga qidiruvdan ko'proq vaqt beriladi", async () => {
+  const e = fakeEngine({ uciDelay: 60 });
+  const c = createComputer({ createWorker: e.create, timeoutMs: 30 });
+  assert.equal(await c.requestMove([], 1), "e7e5");
+  assert.equal(e.workers.length, 1);
+});

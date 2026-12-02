@@ -380,6 +380,8 @@ function fakeComputer(replies) {
   return {
     calls: [],
     cancelled: 0,
+    warmups: 0,
+    warmup() { this.warmups += 1; return Promise.resolve(); },
     requestMove(moves, level) {
       this.calls.push({ moves: moves.slice(), level });
       const r = replies.shift();
@@ -474,6 +476,32 @@ test("kompyuter: dvijok yuklanmasa O'zim rejimiga qaytadi va xabar chiqadi", asy
   await flush();
   assert.equal(G.state.opponent, "self");
   assert.match(G.state.computerError, /yuklab bo‘lmadi/);
+  endComputerGame();
+});
+
+test("kompyuter: dvijok o'yin tanlanganda oldindan yuklanadi, O'zim rejimida yuklanmaydi", () => {
+  const fake = fakeComputer([]);
+  clock.now += 5000;
+  G.setComputerFactory(() => fake);
+  G.state.phase = "start";
+  G.setMode(1);
+  G.setOpponent("self");
+  assert.equal(fake.warmups, 0);
+  G.setOpponent("computer");
+  assert.ok(fake.warmups >= 1);
+  assert.equal(fake.calls.length, 0, "bosh sahifada yurish so'ralmaydi");
+  endComputerGame();
+});
+
+test("kompyuter: xato xabari rejim almashganda va D-panelda", async () => {
+  const fake = fakeComputer([new Error("Stockfish yuklanmadi")]);
+  startComputerGame(fake, "b");
+  await flush();
+  assert.match(G.state.computerError, /yuklab bo‘lmadi/);
+  assert.match(G.debugLines().join("\n"), /Dvijok: .*yuklab bo‘lmadi/);
+  G.setPlay("two");
+  assert.equal(G.state.computerError, "");
+  G.setPlay("self");
   endComputerGame();
 });
 

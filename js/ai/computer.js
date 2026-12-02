@@ -1,5 +1,5 @@
 // Stockfish (vendor/stockfish) bilan UCI orqali gaplashadi. Dvijok o'z Web Worker'ida ishlaydi,
-// shuning uchun o'ylash vaqtida qo'l kuzatuvi sekinlashmaydi. Worker birinchi so'rovda yaratiladi.
+// shuning uchun o'ylash vaqtida qo'l kuzatuvi sekinlashmaydi. Worker warmup() yoki birinchi so'rovda yaratiladi.
 import { levelOptions, positionCommand, parseBestMove } from "./uci.js";
 
 export const ENGINE_URL = "vendor/stockfish/stockfish-19-lite-single.js";
@@ -9,7 +9,10 @@ class EngineTimeout extends Error {}
 
 export function createComputer({
   createWorker = () => new Worker(ENGINE_URL),
-  timeoutMs = ENGINE_TIMEOUT_MS
+  timeoutMs = ENGINE_TIMEOUT_MS,
+  // Birinchi ishga tushishda 1.8 MB .wasm yuklanadi va kompilyatsiya qilinadi: sekin internetda bunga
+  // bitta yurishdan ancha ko'p vaqt kerak bo'ladi.
+  handshakeTimeoutMs = timeoutMs * 6
 } = {}) {
   let worker = null;
   let started = null;     // qo'l siqishuv (uci -> uciok -> isready -> readyok) va'dasi
@@ -22,13 +25,13 @@ export function createComputer({
     if (worker) worker.postMessage(cmd);
   }
 
-  function waitFor(pred) {
+  function waitFor(pred, ms = timeoutMs) {
     return new Promise((resolve, reject) => {
       const w = { pred, resolve, reject, timer: null };
       w.timer = setTimeout(() => {
         waiters = waiters.filter((x) => x !== w);
         reject(new EngineTimeout("Stockfish javob bermadi"));
-      }, timeoutMs);
+      }, ms);
       waiters.push(w);
     });
   }
@@ -75,11 +78,11 @@ export function createComputer({
       failAll(err);
     };
     started = (async () => {
-      const uciok = waitFor((l) => l === "uciok");
+      const uciok = waitFor((l) => l === "uciok", handshakeTimeoutMs);
       send("uci");
       await uciok;
       send("setoption name Hash value 16");
-      const readyok = waitFor((l) => l === "readyok");
+      const readyok = waitFor((l) => l === "readyok", handshakeTimeoutMs);
       send("isready");
       await readyok;
     })();
@@ -134,10 +137,16 @@ export function createComputer({
   }
 
   // Dvijok kerak emas: Worker to'xtatiladi, kutilayotgan natija tashlanadi.
+  // Dvijokni oldindan yuklab qo'yadi (kompyuter o'yini tanlanganda), kompyuterning birinchi yurishi kechikmasin.
+  // Xato bo'lsa jim qoladi: keyingi requestMove yangi Worker bilan qayta urinadi va xatoni o'zi xabar qiladi.
+  function warmup() {
+    return Promise.resolve().then(start).then(() => {}, () => {});
+  }
+
   function dispose() {
     seq += 1;
     stopWorker();
   }
 
-  return { requestMove, cancel, dispose };
+  return { requestMove, cancel, warmup, dispose };
 }
