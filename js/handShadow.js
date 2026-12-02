@@ -8,7 +8,8 @@ const PALM_CELLS = 1.15;
 export const HAND_STYLES = {
   w: { palm: "rgba(255, 255, 255, 0.3)", outline: "rgba(0, 0, 0, 0.3)", line: "rgba(255, 255, 255, 0.8)" },
   b: { palm: "rgba(20, 20, 20, 0.28)", outline: "rgba(255, 255, 255, 0.35)", line: "rgba(25, 25, 25, 0.75)" },
-  robot: { palm: "rgba(120, 150, 180, 0.32)", outline: "rgba(20, 35, 55, 0.45)", line: "rgba(205, 222, 240, 0.9)" }
+  robot: { palm: "rgba(120, 150, 180, 0.32)", outline: "rgba(20, 35, 55, 0.45)", line: "rgba(205, 222, 240, 0.9)" },
+  friend: { palm: "rgba(217, 154, 62, 0.3)", outline: "rgba(60, 30, 10, 0.4)", line: "rgba(245, 210, 150, 0.9)" }
 };
 
 // Kamera nuqtalari (0..1, ko'zgulanmagan kadr) -> taxtadagi piksellar. Barmoq uchlari o'rtasi (cx, cy) ga tushadi.

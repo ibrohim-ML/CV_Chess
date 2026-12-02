@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  cameraHandPoints, pinchPose, poseToBoard, planRobotMove, robotFrame,
+  HAND_STYLES, cameraHandPoints, pinchPose, poseToBoard, planRobotMove, robotFrame,
   ROBOT_TIMING, ROBOT_TOTAL_MS, ROBOT_PHASES
 } from "../js/handShadow.js";
 import { hand, OPEN } from "./helpers/browser-stub.js";
@@ -64,4 +64,11 @@ test("robotFrame: kirish -> ushlash -> olib borish -> qo'yish -> chiqish", () =>
   assert.equal(done.phase, "done");
   assert.deepEqual({ x: done.x, y: done.y }, plan.end);
   assert.deepEqual(ROBOT_PHASES, ["enter", "grab", "carry", "release", "exit", "done"]);
+});
+
+test("do'st qo'li o'z rangida chiziladi", () => {
+  assert.ok(HAND_STYLES.friend);
+  ["palm", "outline", "line"].forEach((k) => assert.equal(typeof HAND_STYLES.friend[k], "string"));
+  assert.notDeepEqual(HAND_STYLES.friend, HAND_STYLES.w);
+  assert.notDeepEqual(HAND_STYLES.friend, HAND_STYLES.robot);
 });
