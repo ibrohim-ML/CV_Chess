@@ -27,7 +27,7 @@ import {
   processHand
 } from "./tracking.js";
 import { HAND_STYLES, cameraHandPoints, paintHand } from "./handShadow.js";
-import { moveToUci } from "./ai/uci.js";
+import { moveToUci, clampLevel } from "./ai/uci.js";
 import { setPiece } from "./pieces.js";
 import { sfx } from "./sound.js";
 
@@ -66,6 +66,7 @@ const shadowCtx = shadowCanvas.getContext("2d");
 const statusLine = document.getElementById("statusLine");
 const turnBadge = document.getElementById("turnBadge");
 const turnText = document.getElementById("turnText");
+const opponentTagEl = document.getElementById("opponentTag");
 const debugText = document.getElementById("debugText");
 
 const webcamEl = document.getElementById("webcam");
@@ -94,6 +95,11 @@ trackers.b.cursorEl = document.getElementById("cursorB");
 
 const state = {
   mode: 1,
+  // Bir kishilik rejimda raqib: "self" — o'yinchi ikkala tomon uchun, "computer" — Stockfish.
+  opponent: "self",
+  colorChoice: "w",   // "w" | "b" | "random" — o'yinchi tanlovi
+  humanColor: "w",    // shu o'yinda o'yinchining haqiqiy rangi
+  level: 2,
   // "start" — bosh sahifa, "warmup" — kamera yoqilgan, qo'l harakati sinab ko'rilmoqda, "game" — o'yin.
   phase: "start",
   warmup: { step: 0, enterAt: 0 },
@@ -139,6 +145,85 @@ function activeTracker() {
 
 function setText(el, text) {
   if (el.textContent !== text) el.textContent = text;
+}
+
+const SETTINGS_KEY = "cvchess.settings.v1";
+
+function loadSettings() {
+  try {
+    const saved = JSON.parse(globalThis.localStorage.getItem(SETTINGS_KEY) || "{}");
+    if (saved.opponent === "computer" || saved.opponent === "self") state.opponent = saved.opponent;
+    if (["w", "b", "random"].includes(saved.colorChoice)) state.colorChoice = saved.colorChoice;
+    if (saved.level != null) state.level = clampLevel(saved.level);
+  } catch (_) {
+    // localStorage yo'q yoki buzilgan — standart sozlamalar qoladi.
+  }
+}
+
+function saveSettings() {
+  try {
+    globalThis.localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+      opponent: state.opponent, colorChoice: state.colorChoice, level: state.level
+    }));
+  } catch (_) {
+    // Saqlab bo'lmasa ham o'yin ishlayveradi.
+  }
+}
+
+function isComputerGame() {
+  return state.mode === 1 && state.opponent === "computer";
+}
+
+function playKey() {
+  if (state.mode === 2) return "two";
+  return state.opponent === "computer" ? "computer" : "self";
+}
+
+// Hamma tanlov tugmalarining belgilanishi va yuqori paneldagi "Kompyuter · N-daraja" yorlig'i.
+function updateSelectionUi() {
+  document.body.dataset.opponent = state.opponent;
+  const mark = (selector, isOn) => document.querySelectorAll(selector).forEach((btn) => {
+    const on = isOn(btn);
+    btn.classList.toggle("selected", on);
+    if (btn.hasAttribute("aria-checked")) btn.setAttribute("aria-checked", String(on));
+  });
+  mark("button[data-mode]", (b) => Number(b.dataset.mode) === state.mode);
+  mark("button[data-play]", (b) => b.dataset.play === playKey());
+  mark("button[data-opponent]", (b) => b.dataset.opponent === state.opponent);
+  mark("button.opt[data-color]", (b) => b.dataset.color === state.colorChoice);
+  mark("button[data-level]", (b) => Number(b.dataset.level) === state.level);
+  const tag = isComputerGame() ? "Kompyuter · " + state.level + "-daraja" : "";
+  setText(opponentTagEl, tag);
+  opponentTagEl.hidden = !tag;
+}
+
+function setOpponent(opponent) {
+  state.opponent = opponent === "computer" ? "computer" : "self";
+  saveSettings();
+  resetGame();
+}
+
+function setColorChoice(choice) {
+  state.colorChoice = ["w", "b", "random"].includes(choice) ? choice : "w";
+  saveSettings();
+  if (isComputerGame()) resetGame();
+  else updateSelectionUi();
+}
+
+// Daraja o'yin davomida ham o'zgarishi mumkin: kompyuterning keyingi yurishiga ta'sir qiladi.
+function setLevel(level) {
+  state.level = clampLevel(level);
+  saveSettings();
+  updateSelectionUi();
+}
+
+function setPlay(play) {
+  if (play === "two") {
+    setMode(2);
+    return;
+  }
+  setMode(1);
+  setOpponent(play === "computer" ? "computer" : "self");
 }
 
 function initBoardDom() {
@@ -355,8 +440,13 @@ function resetGame() {
   state.enPassant = null;
   state.promotion = null;
   state.moves = [];
+  state.humanColor = state.colorChoice === "random"
+    ? (Math.random() < 0.5 ? "w" : "b")
+    : state.colorChoice;
+  setOrientation(isComputerGame() ? state.humanColor : "w");
   updateGameStateFlags();
   renderBoard();
+  updateSelectionUi();
   updateStatusLine();
 }
 
@@ -784,7 +874,8 @@ let lastDebugTs = 0;
 
 function uiStateKey() {
   const parts = [state.mode, state.turn, state.boardVersion, state.drag.active, state.promotion ? 1 : 0,
-    state.gameOver, state.cameraOn, state.trackingError, state.showShadow, state.orientation];
+    state.gameOver, state.cameraOn, state.trackingError, state.showShadow, state.orientation,
+    state.opponent, state.level];
   trackersInUse().forEach((t) => parts.push(t.resultSeq, t.handDetected, t.pinch));
   return parts.join("|");
 }
@@ -849,12 +940,8 @@ function setMode(mode) {
   trackers.b.cursorEl.classList.toggle("hidden", state.mode !== 2);
   handCtx.clearRect(0, 0, handCanvas.width, handCanvas.height);
 
-  document.querySelectorAll("[data-mode]").forEach((btn) => {
-    if (btn === document.body) return;
-    const selected = Number(btn.dataset.mode) === state.mode;
-    btn.classList.toggle("selected", selected);
-    if (btn.hasAttribute("aria-checked")) btn.setAttribute("aria-checked", String(selected));
-  });
+  setOrientation(isComputerGame() ? state.humanColor : "w");
+  updateSelectionUi();
 
   if (hands) hands.setOptions({ maxNumHands: state.mode });
   if (state.cameraOn) attachPanelVideos();
@@ -988,10 +1075,9 @@ function boot() {
   const devNote = document.querySelector(".dev-note");
   const host = typeof location !== "undefined" ? location.hostname : "localhost";
   if (devNote && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(host)) devNote.hidden = true;
+  loadSettings();
   setMode(1);
-  updateGameStateFlags();
-  renderBoard();
-  updateStatusLine();
+  resetGame();
   enableCameraBtn.addEventListener("click", onRailButton);
   newGameBtn.addEventListener("click", resetGame);
   soundBtn.addEventListener("click", toggleSound);
@@ -999,6 +1085,18 @@ function boot() {
   shadowBtn.addEventListener("click", toggleShadow);
   document.querySelectorAll("button[data-mode]").forEach((btn) => {
     btn.addEventListener("click", () => setMode(Number(btn.dataset.mode)));
+  });
+  document.querySelectorAll("button[data-play]").forEach((btn) => {
+    btn.addEventListener("click", () => setPlay(btn.dataset.play));
+  });
+  document.querySelectorAll("button[data-opponent]").forEach((btn) => {
+    btn.addEventListener("click", () => setOpponent(btn.dataset.opponent));
+  });
+  document.querySelectorAll("button.opt[data-color]").forEach((btn) => {
+    btn.addEventListener("click", () => setColorChoice(btn.dataset.color));
+  });
+  document.querySelectorAll("button[data-level]").forEach((btn) => {
+    btn.addEventListener("click", () => setLevel(Number(btn.dataset.level)));
   });
   document.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1017,6 +1115,7 @@ export const __test = {
   state,
   trackers,
   setMode,
+  setOpponent, setColorChoice, setLevel, setPlay,
   resetGame,
   commitMove,
   getLegalMoves,

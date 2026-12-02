@@ -46,6 +46,48 @@
           <span class="mode-desc">Oq — o‘ng qo‘l, qora — chap qo‘l</span>
         </button>
       </fieldset>
+      <div id="soloOptions" class="solo-options">
+        <div class="opt-row" role="radiogroup" aria-label="Raqib">
+          <span class="opt-label">Raqib</span>
+          <button type="button" class="opt" data-opponent="self" role="radio" aria-checked="true">O‘zim</button>
+          <button type="button" class="opt" data-opponent="computer" role="radio" aria-checked="false">Kompyuter</button>
+        </div>
+        <div class="opt-row computer-only" role="radiogroup" aria-label="Rangingiz">
+          <span class="opt-label">Rangingiz</span>
+          <button type="button" class="opt" data-color="w" role="radio" aria-checked="true">Oq</button>
+          <button type="button" class="opt" data-color="b" role="radio" aria-checked="false">Qora</button>
+          <button type="button" class="opt" data-color="random" role="radio" aria-checked="false">Tasodifiy</button>
+        </div>
+        <div class="opt-row computer-only" role="radiogroup" aria-label="Kompyuter darajasi">
+          <span class="opt-label">Daraja</span>
+          <button type="button" class="opt opt-level" data-level="1" role="radio" aria-checked="false">1</button>
+          <button type="button" class="opt opt-level" data-level="2" role="radio" aria-checked="true">2</button>
+          <button type="button" class="opt opt-level" data-level="3" role="radio" aria-checked="false">3</button>
+          <button type="button" class="opt opt-level" data-level="4" role="radio" aria-checked="false">4</button>
+          <button type="button" class="opt opt-level" data-level="5" role="radio" aria-checked="false">5</button>
+        </div>
+      </div>
+      <div id="soloOptions" class="solo-options">
+        <div class="opt-row" role="radiogroup" aria-label="Raqib">
+          <span class="opt-label">Raqib</span>
+          <button type="button" class="opt" data-opponent="self" role="radio" aria-checked="true">O‘zim</button>
+          <button type="button" class="opt" data-opponent="computer" role="radio" aria-checked="false">Kompyuter</button>
+        </div>
+        <div class="opt-row computer-only" role="radiogroup" aria-label="Rangingiz">
+          <span class="opt-label">Rangingiz</span>
+          <button type="button" class="opt" data-color="w" role="radio" aria-checked="true">Oq</button>
+          <button type="button" class="opt" data-color="b" role="radio" aria-checked="false">Qora</button>
+          <button type="button" class="opt" data-color="random" role="radio" aria-checked="false">Tasodifiy</button>
+        </div>
+        <div class="opt-row computer-only" role="radiogroup" aria-label="Kompyuter darajasi">
+          <span class="opt-label">Daraja</span>
+          <button type="button" class="opt opt-level" data-level="1" role="radio" aria-checked="false">1</button>
+          <button type="button" class="opt opt-level" data-level="2" role="radio" aria-checked="true">2</button>
+          <button type="button" class="opt opt-level" data-level="3" role="radio" aria-checked="false">3</button>
+          <button type="button" class="opt opt-level" data-level="4" role="radio" aria-checked="false">4</button>
+          <button type="button" class="opt opt-level" data-level="5" role="radio" aria-checked="false">5</button>
+        </div>
+      </div>
       <p class="trust">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5 3 4.5v5c0 4.2 3 7.6 7 9 4-1.4 7-4.8 7-9v-5z" fill="#5fa36b"/><path d="m6.5 10 2.4 2.4 4.6-4.8" fill="none" stroke="#0f2413" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         Video qurilmangizdan chiqmaydi — qo‘l butunlay brauzerning o‘zida aniqlanadi.
@@ -61,11 +103,13 @@
         <span class="turn-dot" aria-hidden="true"></span>
         <span id="turnText">Navbat: Oq</span>
       </div>
+      <span id="opponentTag" class="opponent-tag" hidden></span>
       <p id="statusLine" class="status-line">Kamera: O‘CHIQ</p>
       <div class="topbar-actions">
         <div class="mode-switch" role="group" aria-label="O‘yin rejimi">
-          <button type="button" data-mode="1" class="selected">1 kishi</button>
-          <button type="button" data-mode="2">2 kishi</button>
+          <button type="button" data-play="self" class="selected">1 kishi</button>
+          <button type="button" data-play="computer">Kompyuter</button>
+          <button type="button" data-play="two">2 kishi</button>
         </div>
         <button id="shadowBtn" class="icon-btn" type="button" title="Qo‘l soyasi (S)" aria-label="Qo‘l soyasini yoqish/o‘chirish">✋</button>
         <button id="soundBtn" class="icon-btn" type="button" title="Ovoz (M)" aria-label="Ovozni yoqish/o‘chirish">🔊</button>

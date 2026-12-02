@@ -314,3 +314,47 @@ test("mashq: qo'l topiladi -> chimchiladi -> qo'yib yuboriladi -> o'yin ochiladi
   assert.ok(!G.state.drag.active);
   G.state.cameraOn = false;
 });
+
+// ---------- Sozlamalar: raqib, rang, daraja ----------
+test("sozlamalar: kompyuter + qora -> taxta aylanadi; O'zim -> qaytadi", () => {
+  G.state.phase = "start";
+  G.setMode(1);
+  G.setColorChoice("b");
+  G.setOpponent("computer");
+  assert.equal(G.state.opponent, "computer");
+  assert.equal(G.state.humanColor, "b");
+  assert.equal(G.state.orientation, "b");
+  G.setOpponent("self");
+  assert.equal(G.state.orientation, "w");
+  G.setColorChoice("w");
+});
+
+test("sozlamalar: tasodifiy rang va daraja chegaralari", () => {
+  G.state.phase = "start";
+  const realRandom = Math.random;
+  Math.random = () => 0.7;
+  G.setColorChoice("random");
+  G.setOpponent("computer");
+  assert.equal(G.state.humanColor, "b");
+  Math.random = realRandom;
+  G.setLevel(9);
+  assert.equal(G.state.level, 5);
+  G.setLevel(0);
+  assert.equal(G.state.level, 1);
+  G.setLevel(2);
+  G.setColorChoice("w");
+  G.setOpponent("self");
+});
+
+test("yuqori panel: 1 kishi / Kompyuter / 2 kishi", () => {
+  G.state.phase = "start";
+  G.setPlay("computer");
+  assert.equal(G.state.mode, 1);
+  assert.equal(G.state.opponent, "computer");
+  G.setPlay("two");
+  assert.equal(G.state.mode, 2);
+  assert.equal(G.state.orientation, "w");
+  G.setPlay("self");
+  assert.equal(G.state.mode, 1);
+  assert.equal(G.state.opponent, "self");
+});
