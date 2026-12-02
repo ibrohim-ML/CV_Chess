@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createComputer } from "../js/ai/computer.js";
 
 // silentWorkers — dastlabki shuncha Worker hech narsa javob bermaydi (osilib qolgan dvijok).
-function fakeEngine({ best = "e7e5", silentWorkers = 0, failOnCreate = false } = {}) {
+function fakeEngine({ best = "e7e5", silentWorkers = 0, failOnCreate = false, goDelay = 1, uciDelay = 1 } = {}) {
   const engine = { workers: [], sent: [] };
   engine.create = () => {
     const w = {
@@ -12,12 +12,19 @@ function fakeEngine({ best = "e7e5", silentWorkers = 0, failOnCreate = false } =
       postMessage(cmd) {
         engine.sent.push(cmd);
         if (engine.workers.indexOf(w) < silentWorkers) return;
-        const reply = (text) => setTimeout(() => w.onmessage && w.onmessage({ data: text }), 1);
-        if (cmd === "uci") reply("id name Stockfish 19\nuciok");
+        const reply = (text, ms = 1) => setTimeout(() => w.onmessage && w.onmessage({ data: text }), ms);
+        const bestLine = "info depth 5 score cp 20\nbestmove " + best + " ponder g1f3";
+        if (cmd === "uci") reply("id name Stockfish 19\nuciok", uciDelay);
         if (cmd === "isready") reply("readyok");
-        if (cmd.startsWith("go ")) reply("info depth 5 score cp 20\nbestmove " + best + " ponder g1f3");
+        if (cmd.startsWith("go ")) w.pending = reply(bestLine, goDelay);
+        // Haqiqiy Stockfish kabi: "stop" kelsa, kutilayotgan qidiruv darhol bestmove qaytaradi.
+        if (cmd === "stop" && w.pending) {
+          clearTimeout(w.pending);
+          w.pending = null;
+          reply(bestLine);
+        }
       },
-      terminate() { w.terminated = true; }
+      terminate() { w.terminated = true; clearTimeout(w.pending); }
     };
     engine.workers.push(w);
     if (failOnCreate) setTimeout(() => w.onerror && w.onerror({ message: "404" }), 1);
@@ -93,4 +100,52 @@ test("Worker yuklanmasa — xato", async () => {
   const e = fakeEngine({ failOnCreate: true, silentWorkers: 1 });
   const c = createComputer({ createWorker: e.create });
   await assert.rejects(c.requestMove([], 2), /Stockfish yuklanmadi/);
+});
+
+// "go" yuborilguncha kutadi.
+async function untilGo(e) {
+  while (!e.sent.some((s) => s.startsWith("go "))) await new Promise((r) => setTimeout(r, 1));
+}
+
+test("qidiruv paytida yangi so'rov: stop yuboriladi, eskisi null", async () => {
+  const e = fakeEngine({ goDelay: 100 });
+  const c = createComputer({ createWorker: e.create });
+  const a = c.requestMove([], 1);
+  await untilGo(e);
+  const b = c.requestMove(["e2e4"], 1);
+  assert.ok(e.sent.includes("stop"));
+  assert.equal(await a, null);
+  assert.equal(await b, "e7e5");
+});
+
+test("qidiruv paytida cancel(): stop yuboriladi, so'rov null", async () => {
+  const e = fakeEngine({ goDelay: 100 });
+  const c = createComputer({ createWorker: e.create });
+  const a = c.requestMove([], 1);
+  await untilGo(e);
+  c.cancel();
+  assert.ok(e.sent.includes("stop"));
+  assert.equal(await a, null);
+});
+
+test("qo'l siqishuv paytida cancel(): qidiruv boshlanmaydi", async () => {
+  const e = fakeEngine({ uciDelay: 20 });
+  const c = createComputer({ createWorker: e.create });
+  const a = c.requestMove([], 1);
+  while (!e.sent.includes("uci")) await new Promise((r) => setTimeout(r, 1));
+  c.cancel();
+  assert.equal(await a, null);
+  assert.equal(e.sent.filter((s) => s.startsWith("go ")).length, 0);
+});
+
+test("qidiruv paytida onerror: xato, keyingi so'rov yangi Worker bilan ishlaydi", async () => {
+  const e = fakeEngine({ goDelay: 100 });
+  const c = createComputer({ createWorker: e.create });
+  const a = c.requestMove([], 1);
+  await untilGo(e);
+  e.workers[0].onerror({ message: "crash" });
+  await assert.rejects(a, /Stockfish yuklanmadi/);
+  const b = c.requestMove([], 1);
+  assert.equal(await b, "e7e5");
+  assert.equal(e.workers.length, 2);
 });

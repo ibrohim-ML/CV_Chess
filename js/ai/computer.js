@@ -89,8 +89,9 @@ export function createComputer({
     return started;
   }
 
-  async function search(moves, level) {
+  async function search(id, moves, level) {
     await start();
+    if (id !== seq) return null; // handshake paytida bekor qilindi: qidirmaymiz
     const { skill, movetime } = levelOptions(level);
     send("setoption name Skill Level value " + skill);
     send(positionCommand(moves));
@@ -98,7 +99,8 @@ export function createComputer({
     searching = true;
     send("go movetime " + movetime);
     try {
-      return parseBestMove(await best);
+      const line = await best;
+      return id === seq ? parseBestMove(line) : null; // eskirgan qidiruv natijasi tashlanadi
     } finally {
       searching = false;
     }
@@ -107,13 +109,13 @@ export function createComputer({
   async function run(id, moves, level) {
     if (id !== seq) return null;
     try {
-      return await search(moves, level);
+      return await search(id, moves, level);
     } catch (err) {
       if (!(err instanceof EngineTimeout)) throw err;
       // Dvijok osilib qoldi: Worker'ni almashtirib, bir marta qayta urinamiz.
       stopWorker();
       if (id !== seq) return null;
-      return search(moves, level);
+      return search(id, moves, level);
     }
   }
 
