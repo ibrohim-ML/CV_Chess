@@ -26,8 +26,12 @@ import {
   assignHandsToPlayers,
   processHand
 } from "./tracking.js";
-import { HAND_STYLES, cameraHandPoints, paintHand } from "./handShadow.js";
-import { moveToUci, clampLevel } from "./ai/uci.js";
+import {
+  HAND_STYLES, cameraHandPoints, paintHand,
+  pinchPose, poseToBoard, planRobotMove, robotFrame, ROBOT_PHASES
+} from "./handShadow.js";
+import { moveToUci, uciToMove, clampLevel } from "./ai/uci.js";
+import { createComputer } from "./ai/computer.js";
 import { setPiece } from "./pieces.js";
 import { sfx } from "./sound.js";
 
@@ -100,6 +104,10 @@ const state = {
   colorChoice: "w",   // "w" | "b" | "random" — o'yinchi tanlovi
   humanColor: "w",    // shu o'yinda o'yinchining haqiqiy rangi
   level: 2,
+  thinking: false,      // Stockfish hozir o'ylayapti
+  robot: null,          // kompyuter qo'li animatsiyasi: { plan, startTs, move, piece, phase, frame }
+  computerError: "",
+  slide: null,
   // "start" — bosh sahifa, "warmup" — kamera yoqilgan, qo'l harakati sinab ko'rilmoqda, "game" — o'yin.
   phase: "start",
   warmup: { step: 0, enterAt: 0 },
@@ -224,6 +232,96 @@ function setPlay(play) {
   }
   setMode(1);
   setOpponent(play === "computer" ? "computer" : "self");
+}
+
+// ---------- Kompyuter (Stockfish) ----------
+let createComputerImpl = () => createComputer();
+let computer = null;
+let computerReq = 0;
+
+function setComputerFactory(factory) {
+  createComputerImpl = factory;
+  computer = null;
+}
+
+function getComputer() {
+  if (!computer) computer = createComputerImpl();
+  return computer;
+}
+
+function isHumanTurn() {
+  return !isComputerGame() || state.turn === state.humanColor;
+}
+
+function cancelComputer() {
+  computerReq += 1;
+  state.thinking = false;
+  state.robot = null;
+  if (computer) computer.cancel();
+}
+
+function maybeStartComputerTurn() {
+  if (!isComputerGame() || isHumanTurn() || state.gameOver) return;
+  if (state.phase !== "game" || state.thinking || state.robot) return;
+  computerReq += 1;
+  const reqId = computerReq;
+  state.thinking = true;
+  getComputer().requestMove(state.moves, state.level).then((uci) => {
+    if (reqId !== computerReq) return;
+    state.thinking = false;
+    if (!uci) return;
+    const move = uciToMove(state.board, positionCtx(), uci, state.turn);
+    if (!move) {
+      console.error("Stockfish noqonuniy yurish qaytardi:", uci);
+      state.computerError = "Kompyuter noto‘g‘ri yurish qaytardi (" + uci + ")";
+      return;
+    }
+    startRobotMove(move);
+  }).catch((err) => {
+    if (reqId !== computerReq) return;
+    console.error("Kompyuter dvijogi xatosi:", err);
+    state.thinking = false;
+    computer = null;
+    state.opponent = "self";
+    saveSettings();
+    state.computerError = "Kompyuter dvijogini yuklab bo‘lmadi — «O‘zim» rejimiga o‘tildi";
+    updateSelectionUi();
+  });
+}
+
+function startRobotMove(move) {
+  const cell = boardSizePx() / 8;
+  const plan = planRobotMove(squareCenterPx(move.from.row, move.from.col), squareCenterPx(move.to.row, move.to.col), cell);
+  state.robot = {
+    plan,
+    startTs: null,
+    move,
+    piece: state.board[move.from.row][move.from.col],
+    phase: "enter",
+    frame: robotFrame(plan, 0)
+  };
+}
+
+// Har kadrda: qo'l holatini hisoblaydi; bosqich almashganda ovoz va yurish (kadr o'tkazib yuborilsa ham tartib bilan).
+function updateRobot(ts) {
+  const r = state.robot;
+  if (!r) return;
+  if (r.startTs == null) r.startTs = ts;
+  const f = robotFrame(r.plan, ts - r.startTs);
+  const from = ROBOT_PHASES.indexOf(r.phase);
+  const to = ROBOT_PHASES.indexOf(f.phase);
+  for (let i = from + 1; i <= to; i += 1) {
+    if (ROBOT_PHASES[i] === "grab") sfx.grab();
+    if (ROBOT_PHASES[i] === "release") commitMove(r.move.from, r.move.to, r.move.promoType || "Q");
+  }
+  if (state.robot !== r) return;   // commitMove ichida o'yin qayta boshlangan bo'lishi mumkin
+  r.phase = f.phase;
+  r.frame = f;
+  if (f.phase === "done") state.robot = null;
+}
+
+function robotCarrying() {
+  return Boolean(state.robot && state.robot.frame && state.robot.frame.carrying);
 }
 
 function initBoardDom() {
@@ -416,6 +514,7 @@ function commitMove(from, to, promoType = "Q") {
   switchTurn();
   updateGameStateFlags();
   playMoveSound({ isCapture, isPromotion, isCastle: Boolean(to.castle) });
+  maybeStartComputerTurn();
 }
 
 // Har xil holat uchun har xil ovoz: o'yin tugashi > shoh > olish/rokirovka/oddiy yurish.
@@ -432,6 +531,8 @@ function playMoveSound({ isCapture, isPromotion, isCastle }) {
 }
 
 function resetGame() {
+  cancelComputer();
+  state.computerError = "";
   cancelGrab();
   state.board = createInitialBoard();
   state.boardVersion += 1;
@@ -448,6 +549,7 @@ function resetGame() {
   renderBoard();
   updateSelectionUi();
   updateStatusLine();
+  maybeStartComputerTurn();
 }
 
 // Figura ushlanganda: kursor qonuniy katak markaziga yetarlicha yaqin bo'lsa — o'sha katak,
@@ -522,6 +624,10 @@ function updateStatusLine() {
     const t = trackers.solo;
     text = "Kamera: " + cameraText + " | Qo‘l: " + (t.handDetected ? "aniqlandi" : "aniqlanmadi") + " | Chimchish: " + (t.pinch ? "BOR" : "YO‘Q");
   }
+  if (isComputerGame() && !state.gameOver && !isHumanTurn()) {
+    text = (state.thinking ? "Kompyuter o‘ylayapti…" : "Kompyuter yurmoqda…") + " | " + text;
+  }
+  if (state.computerError) text += " | " + state.computerError;
   if (state.promotion) {
     text = "Piyoda qaysi figuraga aylansin? Kerakli figurani chimchib tanlang (boshqa joy — bekor qilish).";
   } else if (state.trackingError) {
@@ -548,6 +654,7 @@ function updateDebugPanel() {
   const fmt = (v, d = 2) => (typeof v === "number" && Number.isFinite(v)) ? v.toFixed(d) : "-";
   const lines = [
     "Rejim: " + state.mode + " kishi",
+    "Raqib: " + (isComputerGame() ? "kompyuter, " + state.level + "-daraja, siz — " + colorName(state.humanColor) : "o‘zim"),
     "Ekran: " + fmt(state.perf.renderFps, 0) + " fps | Qo‘l modeli: " + fmt(state.perf.modelFps, 0) + " fps",
     "(qo‘l modeli 20 fps dan past bo‘lsa — kuzatuv sekinlashadi)"
   ];
@@ -590,7 +697,7 @@ function updateCursorAndHover(nowTs) {
 
     t.cursorEl.classList.toggle("pinch", t.pinch);
     t.cursorEl.classList.toggle("faded", !t.handDetected);
-    t.cursorEl.classList.toggle("inactive", state.mode === 2 && t !== active);
+    t.cursorEl.classList.toggle("inactive", (state.mode === 2 && t !== active) || !isHumanTurn());
   });
 
   // Ushlanganda "magnit": yoritilgan katak figura aslida tushadigan katak bilan bir xil bo'ladi.
@@ -615,15 +722,28 @@ function updateCursorAndHover(nowTs) {
     }
   }
 
+  const carry = robotCarrying() ? state.robot : null;
+  let dragX = null;
+  let dragY = null;
+  let dragPiece = null;
   if (state.drag.active && state.drag.piece && active.smoothX != null && active.smoothY != null) {
+    dragX = active.smoothX + state.drag.offsetX;
+    dragY = active.smoothY + state.drag.offsetY;
+    dragPiece = state.drag.piece;
+  } else if (carry) {
+    dragX = carry.frame.x;
+    dragY = carry.frame.y;
+    dragPiece = carry.piece;
+  }
+  if (dragPiece) {
     const pieceSize = Math.round((size / 8) * 0.95) + "px";
     dragPieceEl.style.display = "block";
     if (dragPieceEl.style.width !== pieceSize) {
       dragPieceEl.style.width = pieceSize;
       dragPieceEl.style.height = pieceSize;
     }
-    dragPieceEl.style.transform = "translate(" + (active.smoothX + state.drag.offsetX) + "px, " + (active.smoothY + state.drag.offsetY) + "px) translate(-50%, -50%)";
-    setPiece(dragPieceEl, state.drag.piece);
+    dragPieceEl.style.transform = "translate(" + dragX + "px, " + dragY + "px) translate(-50%, -50%)";
+    setPiece(dragPieceEl, dragPiece);
   } else {
     dragPieceEl.style.display = "none";
     setPiece(dragPieceEl, null);
@@ -642,9 +762,11 @@ function drawHandShadows() {
   const visible = state.showShadow
     ? trackersInUse().filter((t) => t.handDetected && t.landmarks && t.smoothX != null)
     : [];
-  const signature = visible.length === 0 ? "" : Math.round(size) + "|" + (state.tracking.id) + "|" + visible
-    .map((t) => t.id + ":" + t.resultSeq + ":" + Math.round(t.smoothX) + "," + Math.round(t.smoothY))
-    .join("|");
+  // Kompyuter qo'li soya o'chirilgan bo'lsa ham chiziladi — u kompyuter yurishining yagona ko'rsatkichi.
+  const robot = state.robot && state.robot.frame;
+  const parts = visible.map((t) => t.id + ":" + t.resultSeq + ":" + Math.round(t.smoothX) + "," + Math.round(t.smoothY));
+  if (robot) parts.push("r:" + Math.round(robot.x) + "," + Math.round(robot.y) + "," + robot.pinch.toFixed(2));
+  const signature = parts.length === 0 ? "" : Math.round(size) + "|" + state.tracking.id + "|" + parts.join("|");
   if (signature === shadowSignature) return;
   shadowSignature = signature;
 
@@ -666,6 +788,10 @@ function drawHandShadows() {
     shadowCtx.globalAlpha = (state.mode === 2 && t !== active) ? 0.3 : 0.75;
     paintHand(shadowCtx, pts, cell, t.color === "b" ? HAND_STYLES.b : HAND_STYLES.w);
   });
+  if (robot) {
+    shadowCtx.globalAlpha = 0.85;
+    paintHand(shadowCtx, poseToBoard(pinchPose(robot.pinch), robot.x, robot.y, cell, true), cell, HAND_STYLES.robot);
+  }
   shadowCtx.globalAlpha = 1;
 }
 
@@ -684,7 +810,8 @@ function renderBoard() {
     const promoOption = promoMap.get(key);
 
     const isOrigin = Boolean(originSq && originSq.row === row && originSq.col === col);
-    const hiddenByDrag = state.drag.active && isOrigin;
+    const robotLifted = robotCarrying() && state.robot.move.from.row === row && state.robot.move.from.col === col;
+    const hiddenByDrag = (state.drag.active && isOrigin) || robotLifted;
     if (promoOption) {
       setPiece(pieceSpan, promoOption.piece);
     } else {
@@ -833,6 +960,7 @@ function enterGame() {
   gameScreen.classList.remove("hidden");
   videoOverlay.classList.remove("hidden");
   lastUiKey = "";
+  maybeStartComputerTurn();
 }
 
 function onRailButton() {
@@ -845,7 +973,8 @@ function updateInteractionTransitions() {
   const pinch = t.pinch;
   const prev = t.prevPinch;
 
-  if (state.gameOver) {
+  // O'yin tugagan yoki kompyuter navbati: o'yinchi dona ushlay olmaydi.
+  if (state.gameOver || !isHumanTurn()) {
     if (state.drag.active) cancelGrab();
   } else {
     if (pinch && !prev) {
@@ -875,7 +1004,8 @@ let lastDebugTs = 0;
 function uiStateKey() {
   const parts = [state.mode, state.turn, state.boardVersion, state.drag.active, state.promotion ? 1 : 0,
     state.gameOver, state.cameraOn, state.trackingError, state.showShadow, state.orientation,
-    state.opponent, state.level];
+    state.opponent, state.level, state.thinking, state.computerError,
+    state.robot ? state.robot.phase : ""];
   trackersInUse().forEach((t) => parts.push(t.resultSeq, t.handDetected, t.pinch));
   return parts.join("|");
 }
@@ -898,6 +1028,7 @@ function animationLoop(ts) {
   }
 
   state.tracking = activeTracker();
+  updateRobot(ts);
   updateCursorAndHover(ts);
 
   if (state.phase === "warmup") {
@@ -917,6 +1048,8 @@ function animationLoop(ts) {
     drawHandShadows();
     renderBoard();
     updateStatusLine();
+  } else if (state.robot) {
+    drawHandShadows();
   }
   if (ts - lastDebugTs > 250) {
     lastDebugTs = ts;
@@ -929,6 +1062,7 @@ function animationLoop(ts) {
 function setMode(mode) {
   state.mode = mode === 2 ? 2 : 1;
   document.body.dataset.mode = String(state.mode);
+  cancelComputer();
   cancelGrab();
   Object.values(trackers).forEach(resetTracker);
   state.tracking = activeTracker();
@@ -948,6 +1082,7 @@ function setMode(mode) {
   camPanels.w.querySelector(".cam-canvas").getContext("2d").clearRect(0, 0, 320, 480);
   camPanels.b.querySelector(".cam-canvas").getContext("2d").clearRect(0, 0, 320, 480);
   updateStatusLine();
+  maybeStartComputerTurn();
 }
 
 // Ikki kishilik oynalar asosiy kamera oqimini ko'rsatadi (kamera faqat bir marta ochiladi).
@@ -1116,6 +1251,7 @@ export const __test = {
   trackers,
   setMode,
   setOpponent, setColorChoice, setLevel, setPlay,
+  setComputerFactory, maybeStartComputerTurn, updateRobot,
   resetGame,
   commitMove,
   getLegalMoves,

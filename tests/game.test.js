@@ -358,3 +358,131 @@ test("yuqori panel: 1 kishi / Kompyuter / 2 kishi", () => {
   assert.equal(G.state.mode, 1);
   assert.equal(G.state.opponent, "self");
 });
+
+// ---------- Kompyuterga qarshi ----------
+function fakeComputer(replies) {
+  return {
+    calls: [],
+    cancelled: 0,
+    requestMove(moves, level) {
+      this.calls.push({ moves: moves.slice(), level });
+      const r = replies.shift();
+      return r instanceof Error ? Promise.reject(r) : Promise.resolve(r === undefined ? null : r);
+    },
+    cancel() { this.cancelled += 1; }
+  };
+}
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+function playRobot() {
+  for (let i = 0; i < 60; i += 1) {
+    clock.now += 33;
+    G.updateRobot(clock.now);
+  }
+}
+function startComputerGame(fake, color, level = 3) {
+  clock.now += 5000;
+  G.setComputerFactory(() => fake);
+  G.state.phase = "game";
+  G.setMode(1);
+  G.setLevel(level);
+  G.setColorChoice(color);
+  G.setOpponent("computer");
+}
+function endComputerGame() {
+  G.setOpponent("self");
+  G.setColorChoice("w");
+  G.setLevel(2);
+}
+
+test("kompyuter: o'yinchi yurgach so'rov ketadi, qo'l donani olib borib qo'yadi", async () => {
+  const fake = fakeComputer(["e7e5"]);
+  startComputerGame(fake, "w");
+  assert.equal(fake.calls.length, 0, "oq o'yinchida kompyuter birinchi yurmaydi");
+  soloMove("e2", "e4");
+  assert.deepEqual(fake.calls[0], { moves: ["e2e4"], level: 3 });
+  await flush();
+  assert.ok(G.state.robot, "kompyuter qo'li harakatga keldi");
+  assert.equal(G.state.turn, "b", "dona qo'yilmaguncha navbat o'zgarmaydi");
+  playRobot();
+  assert.equal(pieceAt("e5"), "bP");
+  assert.equal(G.state.turn, "w");
+  assert.equal(G.state.robot, null);
+  assert.deepEqual(G.state.moves, ["e2e4", "e7e5"]);
+  endComputerGame();
+});
+
+test("kompyuter navbatida o'yinchi uning donasini ushlay olmaydi", async () => {
+  const fake = fakeComputer(["e7e5"]);
+  startComputerGame(fake, "w");
+  soloMove("e2", "e4");
+  soloMove("d7", "d5");
+  assert.equal(pieceAt("d7"), "bP");
+  assert.equal(G.state.moves.length, 1);
+  await flush();
+  playRobot();
+  endComputerGame();
+});
+
+test("kompyuter: o'yinchi qora bo'lsa taxta aylanadi va kompyuter birinchi yuradi", async () => {
+  const fake = fakeComputer(["e2e4", "g1f3"]);
+  startComputerGame(fake, "b", 1);
+  assert.equal(G.state.orientation, "b");
+  assert.deepEqual(fake.calls[0], { moves: [], level: 1 });
+  await flush();
+  playRobot();
+  assert.equal(pieceAt("e4"), "wP");
+  soloMoveAt(centerFlipped, "e7", "e5");
+  assert.equal(pieceAt("e5"), "bP");
+  assert.deepEqual(fake.calls[1].moves, ["e2e4", "e7e5"]);
+  await flush();
+  playRobot();
+  assert.equal(pieceAt("f3"), "wN");
+  endComputerGame();
+});
+
+test("kompyuter: yangi o'yin eski javobni tashlaydi", async () => {
+  const fake = fakeComputer(["e7e5"]);
+  startComputerGame(fake, "w");
+  soloMove("e2", "e4");
+  G.resetGame();
+  await flush();
+  assert.equal(G.state.robot, null);
+  assert.equal(pieceAt("e2"), "wP");
+  assert.ok(fake.cancelled >= 1);
+  endComputerGame();
+});
+
+test("kompyuter: dvijok yuklanmasa O'zim rejimiga qaytadi va xabar chiqadi", async () => {
+  const fake = fakeComputer([new Error("Stockfish yuklanmadi")]);
+  startComputerGame(fake, "b");
+  await flush();
+  assert.equal(G.state.opponent, "self");
+  assert.match(G.state.computerError, /yuklab bo‘lmadi/);
+  endComputerGame();
+});
+
+test("kompyuter: noqonuniy javob qabul qilinmaydi", async () => {
+  const fake = fakeComputer(["e2e4"]);
+  startComputerGame(fake, "w");
+  soloMove("d2", "d4");
+  await flush();
+  assert.equal(G.state.robot, null);
+  assert.equal(G.state.turn, "b");
+  assert.match(G.state.computerError, /noto‘g‘ri yurish/);
+  endComputerGame();
+});
+
+test("kompyuter: piyodani o'zi tanlagan figuraga aylantiradi", async () => {
+  const fake = fakeComputer(["a2a1n"]);
+  startComputerGame(fake, "w");
+  const empty = Array.from({ length: 8 }, () => Array(8).fill(null));
+  empty[7][7] = "wK"; empty[0][7] = "bK"; empty[6][0] = "bP";   // h1, h8, a2
+  G.state.board = empty;
+  G.state.turn = "b";
+  G.state.castling = { wK: false, wQ: false, bK: false, bQ: false };
+  G.maybeStartComputerTurn();
+  await flush();
+  playRobot();
+  assert.equal(pieceAt("a1"), "bN");
+  endComputerGame();
+});
