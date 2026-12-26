@@ -33,6 +33,13 @@
       <h1 class="wordmark" id="startTitle">CV Chess</h1>
       <p class="descriptor">Qo‘l bilan boshqariladigan shaxmat</p>
       <p class="promise">Sichqoncha ham, klaviatura ham kerak emas. Kamera qo‘lingizni kuzatadi: bosh va ko‘rsatkich barmoq uchlari o‘rtasi — kursor, chimchish — figurani ushlash.</p>
+      <!-- Tugallanmagan partiyalar: js/main.js (renderSaves) to'ldiradi, bo'sh bo'lsa ko'rinmaydi. -->
+      <section id="savedGames" class="saved-games" aria-labelledby="savedTitle" hidden>
+        <h2 id="savedTitle">Tugallanmagan partiyalar</h2>
+        <ul id="savedList" class="saved-list"></ul>
+        <p class="saved-note">Oxirgi yurishdan keyin 1 hafta saqlanadi, o‘yin tugasa — darhol o‘chadi.</p>
+      </section>
+      <p id="savedError" class="error saved-error" role="alert"></p>
       <fieldset class="modes" role="radiogroup" aria-label="O‘yin rejimi">
         <legend>Kim o‘ynaydi?</legend>
         <button class="mode-card selected" type="button" data-mode="1" role="radio" aria-checked="true">
@@ -154,9 +161,24 @@
             <div id="gameOverBanner" class="game-over-banner hidden" aria-live="polite"></div>
             <div id="netNotice" class="net-notice hidden" role="alertdialog" aria-live="assertive">
               <p id="netNoticeText">Aloqa uzildi</p>
+              <input id="netLink" class="room-link" type="text" readonly aria-label="Taklif havolasi" hidden />
+              <form id="netJoinForm" class="net-join" hidden>
+                <label for="netJoinInput">Kod bilan</label>
+                <input id="netJoinInput" class="join-input" type="text" maxlength="8" autocomplete="off" spellcheck="false" placeholder="K7Q2XM" />
+                <button type="submit">Qo‘shilish</button>
+              </form>
               <div class="net-notice-actions">
-                <button id="netRetryBtn" type="button">Qayta urinish</button>
+                <button id="netRetryBtn" class="primary" type="button">Qayta urinish</button>
+                <button id="netInviteBtn" class="primary" type="button" hidden>Do‘stni taklif qilish</button>
+                <button id="netCopyBtn" class="primary" type="button" hidden>Havolani nusxalash</button>
+                <button id="netCancelBtn" type="button" hidden>Bekor qilish</button>
                 <button id="netLocalBtn" type="button">Bir kamerada o‘ynash</button>
+              </div>
+            </div>
+            <div id="camNotice" class="net-notice hidden" role="alertdialog" aria-live="assertive">
+              <p id="camNoticeText">Kamera uzildi</p>
+              <div class="net-notice-actions">
+                <button id="camRetryBtn" class="primary" type="button">Kamerani qayta yoqish</button>
               </div>
             </div>
           </div>
@@ -264,6 +286,7 @@
           <li><strong>Qo‘l kameradan 40–80 sm</strong> uzoqlikda, kamera oynasida butunlay ko‘rinsin.</li>
           <li><strong>Kaft kameraga qaragan,</strong> barmoqlar ochiq — shunda chimchish aniq seziladi.</li>
           <li><strong>Qo‘l bir lahza yo‘qolsa,</strong> dona tushib ketmaydi — qo‘lni yana ko‘rsating.</li>
+          <li><strong>Internet uzilsa yoki sahifa qotsa,</strong> partiya yo‘qolmaydi: sahifani qayta oching va “Davom ettirish”ni bosing. Tugallanmagan partiya 1 hafta saqlanadi.</li>
         </ul>
       </section>
     </div>

@@ -4,7 +4,7 @@ CV Chess'dagi "Kompyuter" raqibi shu dvijokda ishlaydi. Fayllar o'zgartirilmagan
 
 - Manba: https://github.com/nmrugg/stockfish.js (npm: `stockfish@19.0.1`, `bin/` papkasi)
 - Stockfish: https://stockfishchess.org — litsenziya GPL-3.0 (`Copying.txt`)
-- Ishlash usuli: `js/ai/computer.js` uni alohida Web Worker sifatida yuklaydi va UCI matn protokoli orqali gaplashadi.
+- Ishlash usuli: `js/ai/computer.js` uni alohida Web Worker sifatida yuklaydi va UCI matn protokoli orqali gaplashadi. `.wasm` avval sahifada yuklanadi (xato darhol ko'rinishi uchun) va Worker'ga blob manzili bilan `#` orqali beriladi.
 
 | Fayl | sha256 |
 |---|---|

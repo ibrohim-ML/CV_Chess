@@ -35,7 +35,7 @@ The first version was a single HTML file with basic piece movement and simple pi
 **Chess rules**
 - Castling on both sides, with the "not out of, through or into check" rules and rights lost after king/rook moves
 - En passant (only on the very next move)
-- Stalemate and insufficient-material draws, not just checkmate
+- Stalemate, insufficient material, threefold repetition and the 50-move rule, not just checkmate
 - Promotion to queen, rook, bishop **or** knight — pinch the piece you want on the board
 - "Yangi o‘yin" (new game) button
 
@@ -54,9 +54,10 @@ The first version was a single HTML file with basic piece movement and simple pi
 - Classic tournament look: Staunton-style SVG pieces, maple/walnut board, coordinates on the frame
 - Synthesized wooden sounds for moves, captures, castling, check and game end
 - Translucent hand shadow on the board, debug panel with FPS
+- Unfinished games survive a lost connection, a frozen tab or a closed browser: reopen the page and press **"Davom ettirish"** (continue). Kept for 1 week after the last move, deleted as soon as the game ends
 
 **Engineering**
-- Split into ES modules (`engine`, `tracking`, `pieces`, `sound`, `ai`, `net`, `handShadow`, `main`) with 124 automated tests
+- Split into ES modules (`engine`, `tracking`, `pieces`, `sound`, `ai`, `net`, `saves`, `handShadow`, `main`) with 184 automated tests
 - Pinned MediaPipe versions with Subresource Integrity (SRI) checks
 - Rendering only on change, so hand tracking keeps its frame rate
 - Clear camera error messages (permission, busy camera, no camera, insecure page)
@@ -68,11 +69,12 @@ The first version was a single HTML file with basic piece movement and simple pi
 
 | Area | What you get |
 |------|--------------|
-| ♟ Chess | Legal moves, check, checkmate, stalemate, insufficient-material draw, castling, en passant, promotion with choice |
+| ♟ Chess | Legal moves, check, checkmate, draws (stalemate, insufficient material, threefold repetition, 50 moves), castling, en passant, promotion with choice |
 | ✋ Hand control | Thumb–index cursor, palm-relative pinch, One Euro smoothing, magnetic drop, tolerance for short tracking loss |
 | 👥 Modes | **1 player:** one hand plays both sides. **2 players:** White uses the right hand and stands on the right, Black uses the left hand and stands on the left — each gets a camera window and a cursor |
 | 🤖 Computer | **1 player → Computer:** play White, Black or a random side against Stockfish 19, five levels; the computer moves with its own animated hand |
 | 🌐 Online | **2 players → Online:** invite a friend with a link; each plays one colour with their own camera and sees the friend's moves and hand shadow. Resign, rematch (colours swap), automatic reconnect after short drops |
+| 💾 Saved games | Every move of an unfinished game is stored in this browser (`localStorage`). Continue solo, computer, two-player and online games from the same position; an online game reopens the same room, so the friend only has to come back. Unplayed for 1 week → deleted the next time the page is opened |
 | 🎓 Onboarding | Start-screen mirror with the hand skeleton guide and a 3-step warm-up |
 | 🪵 Look | Staunton SVG pieces, wooden board with walnut frame, coordinates on all four sides |
 | 🔊 Sound | Wood-on-wood "tock" for moves, double knock for captures/castling, soft wooden notes for check and game end |
@@ -117,7 +119,7 @@ The first version was a single HTML file with basic piece movement and simple pi
 | Rendering | CSS Grid board, inline SVG pieces, Canvas 2D for the hand skeleton and shadow |
 | Sound | Web Audio API — every sound is synthesized, no audio files |
 | Code | Vanilla JavaScript, native ES modules, no frameworks, no build step |
-| Tests | Node.js built-in `node:test` (124 tests) |
+| Tests | Node.js built-in `node:test` (184 tests) |
 | Hosting | GitHub Pages (static) |
 | Local server | `serve.py` (Python standard library, no-cache headers) |
 
@@ -153,6 +155,7 @@ CV_Chess/
 │   ├── ai/computer.js  # Talks to Stockfish in a Web Worker
 │   ├── net/protocol.js # Online messages, invite codes, replaying moves (pure)
 │   ├── net/online.js   # PeerJS connection: rooms, handshake, ping, reconnect
+│   ├── saves.js        # Unfinished games in localStorage: 1-week limit, validation
 │   ├── handShadow.js   # Hand shadow painter and the computer's hand
 │   ├── tracking.js     # Hand tracking: filter, pinch, hand assignment
 │   ├── pieces.js       # Staunton-style SVG pieces
@@ -174,7 +177,7 @@ CV_Chess/
 
 On every camera frame MediaPipe returns 21 hand landmarks. `tracking.js` takes the thumb–index midpoint, maps it to the board, smooths it with a One Euro filter and decides whether you are pinching (tip distance ÷ palm length: on below 0.25, off above 0.36 for two frames). `main.js` turns pinch edges into grab and drop, asks `engine.js` for legal moves, and redraws the board, shadow and status **only when something changed**, so MediaPipe — which shares the main thread — keeps its frame rate.
 
-The engine generates pseudo-legal moves, filters out those that leave the king in check, tracks castling rights and the en passant square, and evaluates each position as ongoing, checkmate, stalemate or insufficient material.
+The engine generates pseudo-legal moves, filters out those that leave the king in check, tracks castling rights and the en passant square, and evaluates each position as ongoing, checkmate or a draw (stalemate, insufficient material, threefold repetition, 50-move rule).
 
 ---
 
@@ -212,7 +215,7 @@ Birinchi versiya bitta HTML fayldan iborat bo'lib, unda oddiy yurishlar va sodda
 **Shaxmat qoidalari**
 - Ikki tomonga rokirovka: shox ostida, shox ostidan o'tib yoki shox ostiga rokirovka qilinmaydi; shoh yoki rux yurgach huquq yo'qoladi
 - En passant (faqat keyingi yurishda)
-- Matdan tashqari pat va figura yetishmasligi sababli durang
+- Matdan tashqari durang: pat, figura yetishmasligi, uch karra takror va 50 yurish qoidasi
 - Piyodani farzin, rux, fil **yoki** otga aylantirish — kerakli figurani taxtada chimchiysiz
 - "Yangi o‘yin" tugmasi
 
@@ -231,9 +234,10 @@ Birinchi versiya bitta HTML fayldan iborat bo'lib, unda oddiy yurishlar va sodda
 - Klassik musobaqa ko'rinishi: Staunton uslubidagi SVG figuralar, zarang/yong'och taxta, ramkadagi koordinatalar
 - Yurish, olish, rokirovka, shox va o'yin tugashi uchun yog'och ovozlar
 - Taxtada qo'lning yarim shaffof soyasi, FPS ko'rsatadigan nosozlik paneli
+- Tugallanmagan partiya yo'qolmaydi: internet uzilsa, sahifa qotsa yoki yopilsa, qayta ochib **"Davom ettirish"**ni bosasiz. Oxirgi yurishdan keyin 1 hafta saqlanadi, o'yin tugashi bilan o'chadi
 
 **Texnik tomoni**
-- Kod modullarga bo'lindi (`engine`, `tracking`, `pieces`, `sound`, `ai`, `net`, `handShadow`, `main`), 124 ta avtomatik test
+- Kod modullarga bo'lindi (`engine`, `tracking`, `pieces`, `sound`, `ai`, `net`, `saves`, `handShadow`, `main`), 184 ta avtomatik test
 - MediaPipe versiyalari qat'iy belgilangan va SRI bilan tekshiriladi
 - Sahifa faqat o'zgarish bo'lganda qayta chiziladi — qo'l kuzatuvi tezligi saqlanadi
 - Kamera xatolari tushunarli: ruxsat yo'q, kamera band, kamera topilmadi, xavfsiz bo'lmagan sahifa
@@ -245,11 +249,12 @@ Birinchi versiya bitta HTML fayldan iborat bo'lib, unda oddiy yurishlar va sodda
 
 | Yo'nalish | Nima bor |
 |-----------|----------|
-| ♟ Shaxmat | Qonuniy yurishlar, shox, mat, pat, figura yetishmasligi, rokirovka, en passant, tanlab aylantirish |
+| ♟ Shaxmat | Qonuniy yurishlar, shox, mat, durang (pat, figura yetishmasligi, uch karra takror, 50 yurish), rokirovka, en passant, tanlab aylantirish |
 | ✋ Qo'l bilan boshqarish | Barmoqlar o'rtasidagi kursor, kaftga nisbatan chimchish, One Euro silliqlash, magnitli qo'yish |
 | 👥 Rejimlar | **1 kishi:** bitta qo'l ikkala tomon uchun. **2 kishi:** oq — o'ng qo'l (o'ngda turadi), qora — chap qo'l (chapda turadi); har biriga kamera oynasi va kursor |
 | 🤖 Kompyuter | **1 kishi → Kompyuter:** oq, qora yoki tasodifiy rangda Stockfish 19 ga qarshi, 5 daraja; kompyuter o'z "qo'li" bilan yuradi |
 | 🌐 Online | **2 kishi → Online:** do'stingizni havola bilan taklif qilasiz; har kim o'z kamerasi bilan bitta rangni o'ynaydi va do'stining yurishlari hamda qo'l soyasini ko'radi. Taslim bo'lish, qayta o'ynash (ranglar almashadi), qisqa uzilishdan keyin o'zi qayta ulanadi |
+| 💾 Saqlangan partiyalar | Tugallanmagan o'yinning har yurishi shu brauzerda (`localStorage`) saqlanadi. Bir kishilik, kompyuterga qarshi, ikki kishilik va online partiyani o'sha joyidan davom ettirasiz; online'da o'sha xona qayta ochiladi, do'stingiz qaytsa bas. 1 hafta o'ynalmasa, sahifa keyingi ochilganda o'chadi |
 | 🎓 O'rgatish | Bosh sahifada qo'l skeleti namunasi va 3 qadamli mashq |
 | 🪵 Ko'rinish | Staunton SVG figuralar, yong'och ramkali yog'och taxta, to'rt tomonda koordinatalar |
 | 🔊 Ovoz | Yurishda yog'och "tiq", olish va rokirovkada ikki zarb, shox va o'yin oxirida yumshoq ohang |
@@ -294,7 +299,7 @@ Birinchi versiya bitta HTML fayldan iborat bo'lib, unda oddiy yurishlar va sodda
 | Chizish | CSS Grid taxta, SVG figuralar, qo'l skeleti va soyasi uchun Canvas 2D |
 | Ovoz | Web Audio API — barcha ovozlar dasturda hosil qilinadi, audio fayl yo'q |
 | Kod | Sof JavaScript, brauzerning o'z ES modullari, framework va build yo'q |
-| Testlar | Node.js'ning o'z `node:test` vositasi (124 ta test) |
+| Testlar | Node.js'ning o'z `node:test` vositasi (184 ta test) |
 | Xosting | GitHub Pages (statik sayt) |
 | Mahalliy server | `serve.py` (Python standart kutubxonasi, keshsiz) |
 
@@ -330,6 +335,7 @@ CV_Chess/
 │   ├── ai/computer.js  # Web Worker'dagi Stockfish bilan suhbat
 │   ├── net/protocol.js # Online xabarlar, taklif kodi, yurishlarni qayta o'ynash (toza)
 │   ├── net/online.js   # PeerJS ulanishi: xona, salomlashish, ping, qayta ulanish
+│   ├── saves.js        # tugallanmagan partiyalar (localStorage): 1 haftalik muddat, tekshirish
 │   ├── handShadow.js   # qo'l soyasi va kompyuter qo'li
 │   ├── tracking.js     # qo'l kuzatuvi: filtr, chimchish, qo'llarni ajratish
 │   ├── pieces.js       # Staunton uslubidagi SVG figuralar
@@ -351,7 +357,7 @@ CV_Chess/
 
 Har bir kamera kadrida MediaPipe qo'lning 21 ta nuqtasini beradi. `tracking.js` bosh va ko'rsatkich barmoq uchlari o'rtasini taxtaga moslaydi, One Euro filtri bilan silliqlaydi va chimchish bor-yo'qligini aniqlaydi (uchlar masofasi ÷ kaft uzunligi: 0.25 dan kichik — yoqiladi, ikki kadr davomida 0.36 dan katta — o'chadi). `main.js` chimchishni ushlash va qo'yishga aylantiradi, qonuniy yurishlarni `engine.js` dan so'raydi va taxta, soya hamda holat satrini **faqat biror narsa o'zgarganda** qayta chizadi — shunda asosiy oqimni baham ko'radigan MediaPipe tezligini yo'qotmaydi.
 
-Dvigatel avval barcha yurishlarni hosil qiladi, keyin shohni shox ostida qoldiradiganlarini olib tashlaydi, rokirovka huquqlari va en passant katagini kuzatadi hamda har bir pozitsiyani baholaydi: o'yin davom etmoqda, mat, pat yoki figura yetishmasligi.
+Dvigatel avval barcha yurishlarni hosil qiladi, keyin shohni shox ostida qoldiradiganlarini olib tashlaydi, rokirovka huquqlari va en passant katagini kuzatadi hamda har bir pozitsiyani baholaydi: o'yin davom etmoqda, mat yoki durang (pat, figura yetishmasligi, uch karra takror, 50 yurish).
 
 ---
 

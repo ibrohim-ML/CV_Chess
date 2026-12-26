@@ -1,7 +1,7 @@
 // Stockfish suhbati testlari: haqiqiy dvijok o'rniga buyruqlarni yozib boradigan soxta Worker.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createComputer } from "../js/ai/computer.js";
+import { createComputer, fetchEngineWasm } from "../js/ai/computer.js";
 
 // silentWorkers — dastlabki shuncha Worker hech narsa javob bermaydi (osilib qolgan dvijok).
 function fakeEngine({ best = "e7e5", silentWorkers = 0, failOnCreate = false, goDelay = 1, uciDelay = 1 } = {}) {
@@ -184,4 +184,56 @@ test("sekin yuklanish: qo'l siqishuvga qidiruvdan ko'proq vaqt beriladi", async 
   const c = createComputer({ createWorker: e.create, timeoutMs: 30 });
   assert.equal(await c.requestMove([], 1), "e7e5");
   assert.equal(e.workers.length, 1);
+});
+
+test("Worker va'dasi: yuklanib bo'lgach ishlaydi", async () => {
+  const e = fakeEngine();
+  const c = createComputer({ createWorker: async () => e.create() });
+  assert.equal(await c.requestMove([], 1), "e7e5");
+  assert.equal(await c.requestMove([], 1), "e7e5");
+  assert.equal(e.workers.length, 1);
+});
+
+test("dvijok fayli yuklanmasa: xato darhol keladi, keyingi so'rov yana urinadi", async () => {
+  const e = fakeEngine();
+  let calls = 0;
+  const c = createComputer({
+    createWorker: async () => {
+      calls += 1;
+      if (calls === 1) throw new Error("Stockfish yuklanmadi: HTTP 404");
+      return e.create();
+    }
+  });
+  await assert.rejects(c.requestMove([], 1), /Stockfish yuklanmadi: HTTP 404/);
+  assert.equal(await c.requestMove([], 1), "e7e5");
+  assert.equal(calls, 2);
+});
+
+test("yuklanish paytida dispose(): kech kelgan Worker to'xtatiladi", async () => {
+  const e = fakeEngine();
+  let ready;
+  const c = createComputer({ createWorker: () => new Promise((r) => { ready = () => r(e.create()); }) });
+  const a = c.requestMove([], 1);
+  await new Promise((r) => setTimeout(r, 5));
+  c.dispose();
+  ready();
+  await assert.rejects(a, /to'xtatildi/);
+  assert.equal(e.workers[0].terminated, true);
+});
+
+test("fetchEngineWasm: bitta qayta urinish, keyin aniq xato", async () => {
+  const answers = [{ ok: false, status: 503 }, { ok: true, arrayBuffer: async () => new ArrayBuffer(4) }];
+  const blob = await fetchEngineWasm({ fetchFn: async () => answers.shift(), retryMs: 1 });
+  assert.equal(blob.type, "application/wasm");
+  let calls = 0;
+  const failing = async () => { calls += 1; throw new TypeError("Failed to fetch"); };
+  await assert.rejects(fetchEngineWasm({ fetchFn: failing, retryMs: 1 }), /Stockfish yuklanmadi: Failed to fetch/);
+  assert.equal(calls, 2);
+});
+
+test("fetchEngineWasm: javob kelmasa muddat tugaydi", async () => {
+  const hang = (_url, { signal }) => new Promise((_r, reject) => {
+    signal.addEventListener("abort", () => reject(new Error("vaqt tugadi")));
+  });
+  await assert.rejects(fetchEngineWasm({ fetchFn: hang, timeoutMs: 10, retryMs: 1 }), /vaqt tugadi/);
 });

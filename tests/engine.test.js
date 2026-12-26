@@ -146,3 +146,68 @@ test("o'z shohini ochib qo'yadigan yurish taqiqlanadi (bog'langan figura)", () =
   const g = newGame({ e1: "wK", e2: "wB", e8: "bR", a8: "bK" });
   assert.equal(legal(g, "e2").length, 0);
 });
+
+// Pozitsiya kalitlari va 50 yurish hisobini ham yuritadigan "o'yin".
+function track(g) {
+  g.history = [E.positionKey(g.board, g.turn, ctx(g))];
+  g.halfmoves = 0;
+  return g;
+}
+function playTracked(g, moves) {
+  moves.split(" ").forEach((m) => {
+    const from = at(m.slice(0, 2));
+    const to = at(m.slice(2, 4));
+    g.halfmoves = E.nextHalfmoves(g.halfmoves, g.board, from, to);
+    play(g, m.slice(0, 2), m.slice(2, 4));
+    g.history.push(E.positionKey(g.board, g.turn, ctx(g)));
+  });
+}
+const fullStatus = (g) => E.evaluatePosition(g.board, g.turn, ctx(g), {
+  repetitions: E.countRepetitions(g.history), halfmoves: g.halfmoves
+}).status;
+
+test("uch karra takror: otlar oldinga-orqaga — uchinchi marta durang", () => {
+  const g = track(newGame());
+  playTracked(g, "g1f3 g8f6 f3g1 f6g8");
+  assert.equal(fullStatus(g), "ongoing");
+  playTracked(g, "g1f3 g8f6 f3g1");
+  assert.equal(fullStatus(g), "ongoing");
+  playTracked(g, "f6g8");
+  assert.equal(fullStatus(g), "repetition");
+});
+
+test("takror: rokirovka huquqi yo'qolgan bo'lsa, bu boshqa pozitsiya", () => {
+  const g = track(newGame({ e1: "wK", h1: "wR", a2: "wP", e8: "bK", a7: "bP" }));
+  g.castling = { wK: true, wQ: false, bK: false, bQ: false };
+  g.history = [E.positionKey(g.board, g.turn, ctx(g))];
+  playTracked(g, "h1h2 e8d8 h2h1 d8e8 h1h2 e8d8 h2h1 d8e8");
+  assert.equal(E.countRepetitions(g.history), 2, "boshlang'ich holatda huquq bor edi");
+  assert.equal(fullStatus(g), "ongoing");
+});
+
+test("takror: en passant faqat haqiqatan olib bo'lsa farq qiladi", () => {
+  const g = newGame();
+  play(g, "e2", "e4");
+  const noCapture = E.positionKey(g.board, g.turn, ctx(g));
+  assert.equal(noCapture, E.positionKey(g.board, g.turn, { castling: g.castling, enPassant: null }));
+  const h = newGame();
+  playAll(h, "e2e4 a7a6 e4e5 d7d5");
+  assert.notEqual(E.positionKey(h.board, h.turn, ctx(h)), E.positionKey(h.board, h.turn, { castling: h.castling, enPassant: null }));
+});
+
+test("50 yurish: 100 yarim yurishda durang, piyoda yurishi va olish hisobni noldan boshlaydi", () => {
+  const g = newGame({ e1: "wK", a1: "wR", e8: "bK" });
+  const at100 = (halfmoves) => E.evaluatePosition(g.board, "w", ctx(g), { halfmoves }).status;
+  assert.equal(at100(99), "ongoing");
+  assert.equal(at100(100), "fifty");
+  const b = newGame().board;
+  assert.equal(E.nextHalfmoves(7, b, at("g1"), at("f3")), 8);
+  assert.equal(E.nextHalfmoves(7, b, at("e2"), at("e4")), 0);
+  assert.equal(E.nextHalfmoves(7, b, at("a1"), at("a7")), 0);
+});
+
+test("mat 50 yurish qoidasidan ustun", () => {
+  const g = newGame();
+  playAll(g, "f2f3 e7e5 g2g4 d8h4");
+  assert.equal(E.evaluatePosition(g.board, g.turn, ctx(g), { repetitions: 3, halfmoves: 100 }).status, "checkmate");
+});
