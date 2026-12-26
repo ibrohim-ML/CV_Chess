@@ -1,14 +1,17 @@
 // Online o'yin protokoli: xona kodi va havola, xabarlarni yaratish va tekshirish, qo'l skeletini siqish,
 // yurishlar ro'yxatini qayta o'ynash. Brauzerga bog'liq emas — tests/protocol.test.js.
 import {
-  createInitialBoard, createInitialCastling, applyMoveOnBoard, nextCastlingRights, nextEnPassant, oppositeColor
+  createInitialBoard, createInitialCastling, applyMoveOnBoard, nextCastlingRights, nextEnPassant, nextHalfmoves,
+  oppositeColor, positionKey
 } from "../engine.js";
 import { uciToMove } from "../ai/uci.js";
 import { CAMERA_ASPECT } from "../tracking.js";
 
-export const PROTOCOL_VERSION = 1;
-export const MAX_MESSAGE_CHARS = 8192;
-export const MAX_PLIES = 600;
+// 2 — "replaced" xabari va takror/50 yurish duranglari (eski sahifa ularni bilmaydi, o'yin ikki xil tugardi).
+export const PROTOCOL_VERSION = 2;
+export const MAX_MESSAGE_CHARS = 16384;
+// Shuncha yarim yurishga yetgan online o'yin ikkala tomonda durang bo'ladi (main.js): xabar chegarasi cheksiz emas.
+export const MAX_PLIES = 1200;
 export const PEER_PREFIX = "cvchess-";
 // Chalkash belgilarsiz: I, L, O, 0, 1 yo'q.
 export const ROOM_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -79,6 +82,7 @@ export const msg = {
   rematch: () => base("rematch"),
   sync: (moves) => ({ ...base("sync"), moves: moves ? moves.slice() : null }),
   full: () => base("full"),
+  replaced: () => base("replaced"),
   ping: (ts) => ({ ...base("ping"), ts }),
   pong: (ts) => ({ ...base("pong"), ts })
 };
@@ -110,6 +114,7 @@ const READERS = {
   rematch: () => msg.rematch(),
   sync: (o) => (o.moves === null ? msg.sync(null) : (isMoveList(o.moves) ? msg.sync(o.moves) : null)),
   full: () => msg.full(),
+  replaced: () => msg.replaced(),
   ping: (o) => (typeof o.ts === "number" && Number.isFinite(o.ts) ? msg.ping(o.ts) : null),
   pong: (o) => (typeof o.ts === "number" && Number.isFinite(o.ts) ? msg.pong(o.ts) : null)
 };
@@ -161,8 +166,13 @@ export function orientPoint(x, y, orientation) {
 }
 
 // ---------- Pozitsiya ----------
+// history — har yurishdan keyingi pozitsiya kalitlari (uch karra takror uchun), halfmoves — 50 yurish hisobi.
 export function initialPosition() {
-  return { board: createInitialBoard(), turn: "w", castling: createInitialCastling(), enPassant: null, moves: [] };
+  const pos = {
+    board: createInitialBoard(), turn: "w", castling: createInitialCastling(), enPassant: null, moves: [], halfmoves: 0
+  };
+  pos.history = [positionKey(pos.board, pos.turn, pos)];
+  return pos;
 }
 
 // Pozitsiyaga bitta UCI yurishni qo'llaydi; noqonuniy bo'lsa — null.
@@ -171,13 +181,16 @@ export function applyUci(pos, uci) {
   const move = uciToMove(pos.board, ctx, uci, pos.turn);
   if (!move) return null;
   const piece = pos.board[move.from.row][move.from.col];
-  return {
+  const next = {
     board: applyMoveOnBoard(pos.board, move.from, move.to, move.promoType || "Q"),
     turn: oppositeColor(pos.turn),
     castling: nextCastlingRights(pos.castling, move.from, move.to, piece),
     enPassant: nextEnPassant(piece, move.from, move.to),
-    moves: [...pos.moves, uci]
+    moves: [...pos.moves, uci],
+    halfmoves: nextHalfmoves(pos.halfmoves, pos.board, move.from, move.to)
   };
+  next.history = [...pos.history, positionKey(next.board, next.turn, next)];
+  return next;
 }
 
 export function replayMoves(moves) {

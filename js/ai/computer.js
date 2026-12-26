@@ -3,12 +3,46 @@
 import { levelOptions, positionCommand, parseBestMove } from "./uci.js";
 
 export const ENGINE_URL = "vendor/stockfish/stockfish-19-lite-single.js";
+export const ENGINE_WASM_URL = "vendor/stockfish/stockfish-19-lite-single.wasm";
 export const ENGINE_TIMEOUT_MS = 10000;
+const WASM_TIMEOUT_MS = 60000;
+const WASM_RETRY_MS = 1500;
 
 class EngineTimeout extends Error {}
 
+// .wasm ni o'zimiz yuklaymiz: Stockfish uni Worker ichida topa olmasa, hech qanday xato hodisasi bermaydi va
+// o'yinchi daqiqalab "o'ylayapti" yozuviga qarab o'tirardi. Bitta qayta urinishdan keyin — aniq xato.
+export async function fetchEngineWasm({
+  url = ENGINE_WASM_URL, fetchFn = globalThis.fetch, timeoutMs = WASM_TIMEOUT_MS, retryMs = WASM_RETRY_MS
+} = {}) {
+  for (let attempt = 1; ; attempt += 1) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), timeoutMs);
+    try {
+      const res = await fetchFn(url, { signal: ctl.signal });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return new Blob([await res.arrayBuffer()], { type: "application/wasm" });
+    } catch (err) {
+      // Muddat tugagan bo'lsa qayta urinmaymiz: o'yinchi yana shuncha kutib qolardi.
+      if (attempt >= 2 || ctl.signal.aborted) throw new Error("Stockfish yuklanmadi: " + ((err && err.message) || err));
+    } finally {
+      clearTimeout(timer);
+    }
+    await new Promise((resolve) => setTimeout(resolve, retryMs));
+  }
+}
+
+let wasmUrl = null;
+
+// Yuklangan .wasm manzili Worker'ga "#" orqali beriladi (stockfish.js uni location.hash dan o'qiydi).
+async function loadEngineWorker() {
+  if (!wasmUrl) wasmUrl = URL.createObjectURL(await fetchEngineWasm());
+  return new Worker(ENGINE_URL + "#" + encodeURIComponent(wasmUrl));
+}
+
 export function createComputer({
-  createWorker = () => new Worker(ENGINE_URL),
+  // Worker yoki Worker va'dasi qaytaradi.
+  createWorker = loadEngineWorker,
   timeoutMs = ENGINE_TIMEOUT_MS,
   // Birinchi ishga tushishda 1.8 MB .wasm yuklanadi va kompilyatsiya qilinadi: sekin internetda bunga
   // bitta yurishdan ancha ko'p vaqt kerak bo'ladi.
@@ -19,6 +53,7 @@ export function createComputer({
   let waiters = [];       // kutilayotgan javob satrlari
   let seq = 0;            // so'rov raqami: kichigi — eskirgan
   let searching = false;  // "go" yuborildi, "bestmove" hali kelmadi
+  let generation = 0;     // stopWorker() dan keyin eski yuklanish natijasi ishlatilmasin
   let chain = Promise.resolve();
 
   function send(cmd) {
@@ -63,12 +98,11 @@ export function createComputer({
     worker = null;
     started = null;
     searching = false;
+    generation += 1;
   }
 
-  function start() {
-    if (started) return started;
-    worker = createWorker();
-    const mine = worker;
+  function attach(w) {
+    worker = w;
     worker.onmessage = (e) => {
       String(e && e.data != null ? e.data : "").split("\n").forEach((l) => onLine(l.trim()));
     };
@@ -77,17 +111,38 @@ export function createComputer({
       stopWorker();
       failAll(err);
     };
-    started = (async () => {
-      const uciok = waitFor((l) => l === "uciok", handshakeTimeoutMs);
-      send("uci");
-      await uciok;
-      send("setoption name Hash value 16");
-      const readyok = waitFor((l) => l === "readyok", handshakeTimeoutMs);
-      send("isready");
-      await readyok;
-    })();
+  }
+
+  async function handshake() {
+    const uciok = waitFor((l) => l === "uciok", handshakeTimeoutMs);
+    send("uci");
+    await uciok;
+    send("setoption name Hash value 16");
+    const readyok = waitFor((l) => l === "readyok", handshakeTimeoutMs);
+    send("isready");
+    await readyok;
+  }
+
+  function start() {
+    if (started) return started;
+    const mine = generation;
+    const made = createWorker();
+    if (made && typeof made.then === "function") {
+      started = made.then((w) => {
+        if (generation !== mine) {
+          // Yuklanish paytida dvijok kerak bo'lmay qoldi.
+          if (w.terminate) w.terminate();
+          throw new Error("Stockfish to'xtatildi");
+        }
+        attach(w);
+        return handshake();
+      });
+    } else {
+      attach(made);
+      started = handshake();
+    }
     started.catch(() => {
-      if (worker === mine) stopWorker();
+      if (generation === mine) stopWorker();
     });
     return started;
   }

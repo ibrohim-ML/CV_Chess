@@ -5,6 +5,11 @@ import { getKingSafeMoves, isPromotionMove, pieceColor } from "../engine.js";
 const FILES = "abcdefgh";
 const UCI_RE = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/;
 
+// Satr ko'rinishi to'g'rimi ("e2e4", "e7e8q")? Yurishning qonuniyligini uciToMove tekshiradi.
+export function isUci(text) {
+  return typeof text === "string" && UCI_RE.test(text);
+}
+
 // Har daraja: Stockfish "Skill Level" (0..20) va bitta yurish uchun o'ylash vaqti (ms).
 export const LEVELS = [
   { skill: 0, movetime: 100 },

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  ROOM_ALPHABET, MAX_MESSAGE_CHARS, MAX_PLIES,
+  PROTOCOL_VERSION, ROOM_ALPHABET, MAX_MESSAGE_CHARS, MAX_PLIES,
   makeRoomCode, makeToken, normalizeRoomCode, peerIdFor, inviteUrl, readJoinCode,
   msg, encode, decode,
   packHand, unpackHand, orientPoint,
@@ -73,29 +73,29 @@ test("buzuq xabarlar rad etiladi", () => {
   bad("{nope", "json");
   bad("[1,2]", "shape");
   bad("null", "shape");
-  bad(JSON.stringify({ v: 2, t: "hello", app: "cvchess", token: "abcdefgh" }), "version");
-  bad(JSON.stringify({ v: 1, t: "chat", text: "salom" }), "type");
-  bad(JSON.stringify({ v: 1, t: "__proto__" }), "type");
-  bad(JSON.stringify({ v: 1, t: "hello", app: "other", token: "abcdefgh" }), "shape");
-  bad(JSON.stringify({ v: 1, t: "hello", app: "cvchess", token: "A!" }), "shape");
-  bad(JSON.stringify({ v: 1, t: "start", hostColor: "x", game: 1, moves: [] }), "shape");
-  bad(JSON.stringify({ v: 1, t: "start", hostColor: "w", game: 0, moves: [] }), "shape");
-  bad(JSON.stringify({ v: 1, t: "start", hostColor: "w", game: 1, moves: ["e2e9"] }), "shape");
-  bad(JSON.stringify({ v: 1, t: "start", hostColor: "w", game: 1, moves: Array(MAX_PLIES + 1).fill("e2e4") }), "shape");
-  bad(JSON.stringify({ v: 1, t: "move", uci: "e2e4", ply: 0 }), "shape");
-  bad(JSON.stringify({ v: 1, t: "move", uci: "e2e4", ply: 1.5 }), "shape");
-  bad(JSON.stringify({ v: 1, t: "move", uci: "E2E4", ply: 1 }), "shape");
-  bad(JSON.stringify({ v: 1, t: "hand", x: 1.2, y: 0.5, lm: null, g: null }), "shape");
-  bad(JSON.stringify({ v: 1, t: "hand", x: 0.5, y: 0.5, lm: [1, 2, 3], g: null }), "shape");
-  bad(JSON.stringify({ v: 1, t: "hand", x: 0.5, y: 0.5, lm: Array(42).fill(256), g: null }), "shape");
-  bad(JSON.stringify({ v: 1, t: "hand", x: 0.5, y: 0.5, lm: null, g: "z9" }), "shape");
-  bad(JSON.stringify({ v: 1, t: "sync", moves: "e2e4" }), "shape");
-  bad(JSON.stringify({ v: 1, t: "ping", ts: "now" }), "shape");
+  bad(JSON.stringify({ v: PROTOCOL_VERSION - 1, t: "hello", app: "cvchess", token: "abcdefgh" }), "version");
+  bad(JSON.stringify({ v: PROTOCOL_VERSION, t: "chat", text: "salom" }), "type");
+  bad(JSON.stringify({ v: PROTOCOL_VERSION, t: "__proto__" }), "type");
+  bad(JSON.stringify({ v: PROTOCOL_VERSION, t: "hello", app: "other", token: "abcdefgh" }), "shape");
+  bad(JSON.stringify({ v: PROTOCOL_VERSION, t: "hello", app: "cvchess", token: "A!" }), "shape");
+  bad(JSON.stringify({ v: PROTOCOL_VERSION, t: "start", hostColor: "x", game: 1, moves: [] }), "shape");
+  bad(JSON.stringify({ v: PROTOCOL_VERSION, t: "start", hostColor: "w", game: 0, moves: [] }), "shape");
+  bad(JSON.stringify({ v: PROTOCOL_VERSION, t: "start", hostColor: "w", game: 1, moves: ["e2e9"] }), "shape");
+  bad(JSON.stringify({ v: PROTOCOL_VERSION, t: "start", hostColor: "w", game: 1, moves: Array(MAX_PLIES + 1).fill("e2e4") }), "shape");
+  bad(JSON.stringify({ v: PROTOCOL_VERSION, t: "move", uci: "e2e4", ply: 0 }), "shape");
+  bad(JSON.stringify({ v: PROTOCOL_VERSION, t: "move", uci: "e2e4", ply: 1.5 }), "shape");
+  bad(JSON.stringify({ v: PROTOCOL_VERSION, t: "move", uci: "E2E4", ply: 1 }), "shape");
+  bad(JSON.stringify({ v: PROTOCOL_VERSION, t: "hand", x: 1.2, y: 0.5, lm: null, g: null }), "shape");
+  bad(JSON.stringify({ v: PROTOCOL_VERSION, t: "hand", x: 0.5, y: 0.5, lm: [1, 2, 3], g: null }), "shape");
+  bad(JSON.stringify({ v: PROTOCOL_VERSION, t: "hand", x: 0.5, y: 0.5, lm: Array(42).fill(256), g: null }), "shape");
+  bad(JSON.stringify({ v: PROTOCOL_VERSION, t: "hand", x: 0.5, y: 0.5, lm: null, g: "z9" }), "shape");
+  bad(JSON.stringify({ v: PROTOCOL_VERSION, t: "sync", moves: "e2e4" }), "shape");
+  bad(JSON.stringify({ v: PROTOCOL_VERSION, t: "ping", ts: "now" }), "shape");
 });
 
 test("ortiqcha maydonlar tashlanadi", () => {
-  const r = decode(JSON.stringify({ v: 1, t: "move", uci: "e2e4", ply: 1, evil: "<script>" }));
-  assert.deepEqual(r, { ok: true, msg: { v: 1, t: "move", uci: "e2e4", ply: 1 } });
+  const r = decode(JSON.stringify({ v: PROTOCOL_VERSION, t: "move", uci: "e2e4", ply: 1, evil: "<script>" }));
+  assert.deepEqual(r, { ok: true, msg: { v: PROTOCOL_VERSION, t: "move", uci: "e2e4", ply: 1 } });
 });
 
 test("eng uzun o'yin ham 8 KB ga sig'adi", () => {
@@ -196,4 +196,11 @@ test("qayta ulanish: yetib bormagan o'z yurishimiz qayta yuboriladi", () => {
   assert.deepEqual(reconcile(["e2e4"], ["e2e4", "e7e5"], "w"), { resend: null });
   assert.deepEqual(reconcile(["d2d4", "e7e5"], ["e2e4"], "b"), { resend: null }, "tarix boshqacha");
   assert.deepEqual(reconcile(["e2e4"], ["e2e4"], "w"), { resend: null });
+});
+
+test("replayMoves: takror tarixi va 50 yurish hisobi yurishlar bilan birga tiklanadi", () => {
+  const pos = replayMoves(["e2e4", "e7e5", "g1f3", "g8f6", "f3g1", "f6g8", "g1f3", "g8f6", "f3g1", "f6g8"]);
+  assert.equal(pos.halfmoves, 8);
+  assert.equal(pos.history.length, 11);
+  assert.equal(pos.history.filter((k) => k === pos.history.at(-1)).length, 3);
 });

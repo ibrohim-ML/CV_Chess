@@ -351,9 +351,38 @@ function nextEnPassant(movingPiece, from, to) {
     : null;
 }
 
+// Pozitsiya kaliti: figuralar, navbat, rokirovka huquqlari va haqiqatan mumkin bo'lgan en passant.
+// FIDE bo'yicha pozitsiya takrori uchun shularning hammasi bir xil bo'lishi kerak.
+function positionKey(board, turn, ctx) {
+  const pieces = board.map((row) => row.map((p) => p || "-").join("")).join("/");
+  const rights = ["wK", "wQ", "bK", "bQ"].filter((r) => ctx.castling && ctx.castling[r]).join("");
+  const ep = ctx.enPassant && canCaptureEnPassant(board, turn, ctx) ? ctx.enPassant.row + "" + ctx.enPassant.col : "";
+  return [pieces, turn, rights, ep].join(" ");
+}
+
+function canCaptureEnPassant(board, turn, ctx) {
+  const row = ctx.enPassant.row + (turn === "w" ? 1 : -1);
+  return [ctx.enPassant.col - 1, ctx.enPassant.col + 1].some((col) => inBounds(row, col)
+    && board[row][col] === turn + "P"
+    && getKingSafeMoves(board, row, col, ctx).some((m) => m.enPassant));
+}
+
+// 50 yurish qoidasi hisobi: piyoda yurishi yoki olish uni noldan boshlaydi. board — yurishdan OLDINGI taxta.
+function nextHalfmoves(halfmoves, board, from, to) {
+  const resets = pieceType(board[from.row][from.col]) === "P" || board[to.row][to.col] !== null;
+  return resets ? 0 : halfmoves + 1;
+}
+
+// Oxirgi pozitsiya o'yin davomida necha marta uchragan.
+function countRepetitions(history) {
+  const last = history[history.length - 1];
+  return history.filter((key) => key === last).length;
+}
+
 // Pozitsiya holati: qaysi shohlar shoh ostida va o'yin tugaganmi.
-// status: "ongoing" | "checkmate" | "stalemate" | "insufficient"; winner — faqat mat bo'lsa.
-function evaluatePosition(board, turn, ctx) {
+// status: "ongoing" | "checkmate" | "stalemate" | "insufficient" | "repetition" | "fifty"; winner — faqat mat bo'lsa.
+// repetitions — shu pozitsiya necha marta uchradi, halfmoves — piyoda yurishi va olishsiz o'tgan yarim yurishlar.
+function evaluatePosition(board, turn, ctx, { repetitions = 1, halfmoves = 0 } = {}) {
   const checks = [];
   ["w", "b"].forEach((color) => {
     const kingPos = findKing(board, color);
@@ -367,6 +396,8 @@ function evaluatePosition(board, turn, ctx) {
   if (inCheck && !canMove) status = "checkmate";
   else if (!canMove) status = "stalemate";
   else if (isInsufficientMaterial(board)) status = "insufficient";
+  else if (repetitions >= 3) status = "repetition";
+  else if (halfmoves >= 100) status = "fifty";
   return { checks, status, winner: status === "checkmate" ? oppositeColor(turn) : null };
 }
 
@@ -390,5 +421,8 @@ export {
   getPromotionOptions,
   nextCastlingRights,
   nextEnPassant,
+  positionKey,
+  nextHalfmoves,
+  countRepetitions,
   evaluatePosition
 };
